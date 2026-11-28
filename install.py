@@ -1438,6 +1438,9 @@ def merge_orca_keybindings():
 ORCA_SETTING_DEFAULTS = {
     "defaultTuiAgent": None,
     "nativeChatQueueFollowUps": True,
+    # On: creating a worktree also fast-forwards the local base branch, in the
+    # checkout that has it open too, unless tracked files there have changes.
+    "refreshLocalBaseRefOnWorktreeCreate": False,
 }
 
 
@@ -1551,7 +1554,11 @@ def merge_orca_settings():
     if (
         desired.keys() - ORCA_SETTING_DEFAULTS.keys()
         or not isinstance(desired.get("defaultTuiAgent"), (str, type(None)))
-        or not isinstance(desired.get("nativeChatQueueFollowUps", True), bool)
+        or any(
+            not isinstance(desired.get(key, default), bool)
+            for key, default in ORCA_SETTING_DEFAULTS.items()
+            if isinstance(default, bool)
+        )
     ):
         print(
             "skipping Orca settings: repo settings contain unsupported keys or values"

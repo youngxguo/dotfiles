@@ -1,4 +1,5 @@
 {
   "defaultTuiAgent": "claude",
-  "nativeChatQueueFollowUps": false
+  "nativeChatQueueFollowUps": false,
+  "refreshLocalBaseRefOnWorktreeCreate": true
 }
