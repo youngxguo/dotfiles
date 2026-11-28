@@ -106,11 +106,16 @@ class ConfigOwnershipTest(unittest.TestCase):
             home = root / "home"
             repo = root / "repo"
             source = repo / "orca/settings.json"
-            desired = {"defaultTuiAgent": "claude", "nativeChatQueueFollowUps": False}
+            desired = {
+                "defaultTuiAgent": "claude",
+                "nativeChatQueueFollowUps": False,
+                "refreshLocalBaseRefOnWorktreeCreate": True,
+            }
             install.write_json_object(source, desired)
             live = {
                 "defaultTuiAgent": "codex",
                 "nativeChatQueueFollowUps": True,
+                "refreshLocalBaseRefOnWorktreeCreate": False,
                 "agentCmdOverrides": {"claude": "local-claude"},
             }
             runtime = object()
@@ -144,12 +149,57 @@ class ConfigOwnershipTest(unittest.TestCase):
                 [
                     mock.call(runtime, "settings.update", desired),
                     mock.call(
-                        runtime, "settings.update", {"nativeChatQueueFollowUps": True}
+                        runtime,
+                        "settings.update",
+                        {
+                            "nativeChatQueueFollowUps": True,
+                            "refreshLocalBaseRefOnWorktreeCreate": False,
+                        },
                     ),
                 ],
             )
             self.assertEqual(live["defaultTuiAgent"], "pi")
             self.assertEqual(live["agentCmdOverrides"], {"claude": "local-claude"})
+
+    def test_orca_settings_in_the_repo_are_all_applied(self):
+        desired = json.loads((install.REPO_ROOT / "orca/settings.json").read_text())
+        with tempfile.TemporaryDirectory() as tmpdir:
+            home = Path(tmpdir)
+            live = dict(install.ORCA_SETTING_DEFAULTS)
+
+            def update_runtime(_runtime, _method, updates):
+                live.update(updates)
+                return live
+
+            with (
+                mock.patch.object(install, "HOME", home),
+                mock.patch.object(install, "orca_data_dir", return_value=home / "orca"),
+                mock.patch.object(
+                    install, "read_or_start_orca_settings", return_value=(None, live)
+                ),
+                mock.patch.object(
+                    install, "orca_settings_request", side_effect=update_runtime
+                ),
+            ):
+                install.merge_orca_settings()
+
+            self.assertEqual(live, install.ORCA_SETTING_DEFAULTS | desired)
+
+    def test_orca_settings_refuse_a_switch_that_is_not_a_boolean(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            install.write_json_object(
+                root / "repo/orca/settings.json",
+                {"refreshLocalBaseRefOnWorktreeCreate": "true"},
+            )
+            with (
+                mock.patch.object(install, "HOME", root / "home"),
+                mock.patch.object(install, "REPO_ROOT", root / "repo"),
+                mock.patch.object(install, "read_or_start_orca_settings") as read,
+            ):
+                install.merge_orca_settings()
+
+            read.assert_not_called()
 
 
 class PiConfigInstallTest(unittest.TestCase):
