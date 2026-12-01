@@ -11,3 +11,5 @@ everything should also try to be agnostic to the work environment. this is for p
 we should aim to be as native as possible across implementations. custom implementations are more to maintain and we should be wary of them.
 
 prefer native config layers and keep repo-owned settings declarative. retire config by removing its declaration and letting the installer reconcile what it owns. keep machine-local ownership records out of the repo.
+
+a pull request body follows `.github/pull_request_template.md`.
