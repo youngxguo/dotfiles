@@ -1694,9 +1694,14 @@ def neovim_plugin_commands(update=False):
             ),
             neovim_lua_command("require('lazy').restore({wait = true})"),
         ]
-    # parsers are not covered by lazy-lock.json; treesitter tracks its own
-    # revisions per parser and TSUpdateSync is the only way to fetch them.
-    return [*plugins, ["nvim", "--headless", "-c", "TSUpdateSync", "-c", "quitall"]]
+    return plugins
+
+
+def neovim_parser_command():
+    """Parsers are not covered by lazy-lock.json: nvim-treesitter pins a
+    revision per parser. `-l` skips the user config unless -u names it."""
+    config = HOME / ".config/nvim"
+    return ["nvim", "-u", str(config / "init.lua"), "-l", str(config / "parsers.lua")]
 
 
 def ensure_typescript_fallback():
@@ -1752,6 +1757,10 @@ def install_neovim():
     apply_links(links_for("neovim"))
     for command in neovim_plugin_commands(update=UPDATE_PLUGINS):
         run(command)
+    if command_exists("tree-sitter"):
+        run(neovim_parser_command())
+    else:
+        print("skipping neovim parsers: tree-sitter is not available")
 
 
 def install_repo_hooks():
