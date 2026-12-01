@@ -44,7 +44,9 @@ PI_NPM_PACKAGE = "@earendil-works/pi-coding-agent"
 # into ~/.claude and linked into every other account. `npx skills update -g`
 # updates them in place.
 SKILLS_CLI = "skills@1.7.6"
-CLAUDE_EXTERNAL_SKILLS = {"mattpocock/skills": ("grilling", "grill-me")}
+CLAUDE_EXTERNAL_SKILLS = {
+    "mattpocock/skills": ("grilling", "grill-me", "wait-what", "writing-for-agents")
+}
 # pi's package.json engines field.
 PI_MIN_NODE_VERSION = (22, 19, 0)
 BTOP_LINUX_RELEASES = {
