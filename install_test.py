@@ -1031,8 +1031,34 @@ class NeovimPluginCommandTest(unittest.TestCase):
         self.assertNotIn("sync(", pinned)
         self.assertIn("sync(", updated)
         self.assertNotIn("restore(", updated)
-        for commands in (pinned, updated):
-            self.assertIn("TSUpdateSync", commands)
+
+    def test_parsers_run_as_a_script_after_the_user_config(self):
+        """nvim handles the arguments before -l first and passes the ones after
+        it to the script, so -u has to come first."""
+        command = install.neovim_parser_command()
+        config, script = command[command.index("-u") + 1], command[-1]
+        self.assertEqual(command[-2], "-l")
+        self.assertLess(command.index("-u"), command.index("-l"))
+        for path in (config, script):
+            self.assertTrue((install.REPO_ROOT / "neovim" / Path(path).name).is_file())
+
+    def test_parsers_are_skipped_without_the_tree_sitter_cli(self):
+        with (
+            mock.patch.object(install, "VERIFY_MODE", False),
+            mock.patch.object(install, "install_package"),
+            mock.patch.object(install, "install_homebrew_only_package"),
+            mock.patch.object(install, "ensure_typescript_fallback"),
+            mock.patch.object(install, "ensure_fd_compat_shim"),
+            mock.patch.object(install, "apply_links"),
+            mock.patch.object(
+                install, "command_exists", side_effect=lambda cmd: cmd == "nvim"
+            ),
+            mock.patch.object(install, "run") as run_mock,
+        ):
+            install.install_neovim()
+
+        commands = [call.args[0] for call in run_mock.call_args_list]
+        self.assertEqual(commands, install.neovim_plugin_commands())
 
     def test_verify_mode_does_not_run_neovim(self):
         with tempfile.TemporaryDirectory(prefix="dotfiles-nvim-test-") as tmpdir:
