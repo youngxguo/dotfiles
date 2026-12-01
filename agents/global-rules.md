@@ -29,3 +29,13 @@ a runner, a ledger or a new process. Beyond a small, clear fix, challenge your
 own approach before presenting it or opening a PR. Ask whether it goes deep
 enough that the problem won't come back, and whether a simpler shape would do,
 then say what that review changed.
+
+# Nested work in Orca
+
+In a session that runs in Orca, a helper that needs its own branch or checkout
+is an Orca worker, not an in-session subagent in a checkout made by hand: load
+the `orchestration` skill (`orca skills get orchestration`) and start it with
+`orca orchestration worker-start --worktree new-child`, which also makes the
+checkout. The worker then shows under this workspace in the sidebar, where the
+user can see and steer it. Searches, surveys and reviews of the current
+workspace stay with your own subagents.
