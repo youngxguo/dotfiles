@@ -15,16 +15,16 @@ step; this skill sets the order and covers a repository that has none.
    started, anything it left running, and whatever else this message asks for
    ("kickoff 2 and 3 and teardown"). Every later step works from this list.
 2. **Settle what needs no answer.**
-   - A PR the person asked to merge merges once its gates pass: required
-     checks green and the review the repository asks for. Wait for them and
-     fix what is yours to fix.
-   - A PR the person asked to close closes with the reason in one sentence.
+   - An open PR merges once its gates pass: required checks green and the
+     review the repository asks for. Wrapping up is the go-ahead to merge.
+     Wait for the gates and fix what is yours to fix.
+   - A PR the person asked to close closes with the reason in one sentence,
+     and one they asked to keep open stays open.
    - Commits get pushed, other asks in the message get done, workers get
      collected or stopped, and what is running gets stopped.
 3. **Ask the rest in one round,** each question with your recommended answer.
-   A PR nobody said to merge: merge, leave open or close. Unfinished work the
-   person said yes to: finish, ticket or drop. Uncommitted files: keep or
-   drop. With nothing left on the list, ask nothing.
+   Unfinished work the person said yes to: finish, ticket or drop. Uncommitted
+   files: keep or drop. With nothing left on the list, ask nothing.
 4. **Tear down** once every item is merged, closed, handed on or dropped on
    the person's word. Remove the linked worktree and its local branch; the
    main checkout and the remote branch stay. Under Orca,
