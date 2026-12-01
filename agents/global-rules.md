@@ -30,12 +30,24 @@ own approach before presenting it or opening a PR. Ask whether it goes deep
 enough that the problem won't come back, and whether a simpler shape would do,
 then say what that review changed.
 
-# Nested work in Orca
+# Work in Orca
 
-In a session that runs in Orca, a helper that needs its own branch or checkout
-is an Orca worker, not an in-session subagent in a checkout made by hand: load
-the `orchestration` skill (`orca skills get orchestration`) and start it with
-`orca orchestration worker-start --worktree new-child`, which also makes the
-checkout. The worker then shows under this workspace in the sidebar, where the
-user can see and steer it. Searches, surveys and reviews of the current
-workspace stay with your own subagents.
+In a session that runs in Orca, work lives where the user can see and steer
+it: every checkout is a workspace Orca made, and every agent session is one
+Orca started. That holds in another repository too, however small the change.
+Ask Orca for the checkout instead of making one by hand (`git worktree add`, a
+clone in a scratch directory).
+
+Every agent session you start for a piece of the work is an Orca worker in its
+own child workspace, whether it writes code or only reads: load the
+`orchestration` skill (`orca skills get orchestration`) and start it with
+`orca orchestration worker-start --worktree new-child`, adding `--repo` when
+the piece belongs to another repository. Pass `new-child` every time: the
+skill's default, `--worktree current`, makes a side chat inside this
+workspace, with no row of its own. A worker that starts helpers does the same.
+
+Work you hand off goes through the `kickoff` skill, with `--repo` for another
+repository: it opens a workspace there with an agent on your brief.
+
+Your own subagents are for a search or a lookup whose answer you need in this
+turn.
