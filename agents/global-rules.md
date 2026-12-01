@@ -32,10 +32,13 @@ then say what that review changed.
 
 # Nested work in Orca
 
-In a session that runs in Orca, a helper that needs its own branch or checkout
-is an Orca worker, not an in-session subagent in a checkout made by hand: load
-the `orchestration` skill (`orca skills get orchestration`) and start it with
-`orca orchestration worker-start --worktree new-child`, which also makes the
-checkout. The worker then shows under this workspace in the sidebar, where the
-user can see and steer it. Searches, surveys and reviews of the current
-workspace stay with your own subagents.
+In a session that runs in Orca, every agent session you start for a piece of
+the work is an Orca worker in its own child workspace, whether it writes code
+or only reads: load the `orchestration` skill (`orca skills get orchestration`)
+and start it with `orca orchestration worker-start --worktree new-child`, which
+also makes the checkout. The worker then shows under this workspace in the
+sidebar, where the user can see and steer it. Never start one with `--worktree
+current`, the skill's default: that makes a side chat inside this workspace,
+with no row of its own. A worker that starts helpers follows the same rule. Your
+own subagents are for a search or a lookup whose answer you need in this turn,
+never in a checkout made by hand.
