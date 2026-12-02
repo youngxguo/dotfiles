@@ -191,10 +191,14 @@ one that clears today's instance.
 
 ## 5. Report
 
-The person reads the report for the changes to make, so it is that list and
-little else. It fits on one screen, about 40 lines. What was read along the
-way stays out: no window numbers, no account of what landed or went well, no
-list of surfaces that were fine, no work in flight.
+The person reads the report cold: between other things, a day after the work,
+with no memory of which chat was which, what a worker was for or what a PR
+number holds. Every item has to land for that reader on its first sentence.
+
+The report is the list of changes and little else. It fits on one screen, about
+40 lines. What was read along the way stays out: no window numbers, no account
+of what landed or went well, no list of surfaces that were fine, no work in
+flight.
 
 Write the report to `~/.local/state/setup-audit/reports/<YYYY-MM-DD>.md`
 (`<YYYY-MM-DD>-2.md` when today's exists), then print it in full as the last
@@ -202,17 +206,25 @@ message, in this order:
 
 1. **Verdict.** One or two sentences on how the work and the setup went, and
    the one thing to do today. It comes from whichever half costs more.
-2. **Changes to make.** One numbered list across both halves, ranked by cost,
-   seven items at most; a finding below the cut is left out. Each item is two
-   or three lines: the change first (the command they run, the decision they
-   make, or what this pane or a kickoff does on their word), then the quoted
-   line that shows the problem, what it costs, and since when.
+2. **Changes to make.** One table across both halves, ranked by cost, five
+   rows at most; a finding below the cut is left out. Its columns, in order:
+   - **#**, the number the person answers by.
+   - **What happened:** one or two plain sentences that tell the story to
+     someone who was not there. Say who did what and what went wrong, in
+     everyday words, and describe each thing by what it is ("the chat
+     planning the scan page", "the script that collects your prompts").
+   - **Fix:** one sentence with the one thing to do and who does it: they run
+     a command, they decide, or this pane or a kickoff does it on their word.
+   - **Evidence:** the quoted line, what it cost, and since when, kept to a
+     few lines. Chat names, PR numbers, paths and commands belong in this
+     column and only here.
 3. **Standing.** One line each, when there are any.
 4. **Skipped.** One line naming the surfaces not read and why, when there are
    any.
 
 End by asking which to start. When the Slack tools are loaded, DM the person
-the verdict, the top three changes and the report's path.
+the verdict, the top three changes (what happened and the fix) and the
+report's path.
 
 When the person declines a finding in the pane, append one line to
 `~/.local/state/setup-audit/declined.md` with the date and the finding.
