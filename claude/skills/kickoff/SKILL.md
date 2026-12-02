@@ -56,7 +56,9 @@ python3 ${CLAUDE_SKILL_DIR}/kickoff.py signup-rate-limit "the scoped task brief"
 The slug names the new worktree and, under Orca's branch prefix, its branch. Add
 `--no-grill` when the shape is pinned. Use `--brief-file` for a long task. Use
 `--repo <name>` when the work belongs to another repository, by the name Orca
-lists it under.
+lists it under. When the task is a ticket or a PR, pass its full URL as
+`--reference <url>`, once for each: Orca then shows it on the worktree in the
+sidebar.
 
 The script asks Orca for a new worktree of the current repository with Claude
 started on the brief, and returns. Orca decides the rest. Its Claude command

@@ -266,6 +266,15 @@ class MainTest(unittest.TestCase):
         )
         self.assertEqual(self.flag(create, "--model"), "opus")
 
+    def test_each_reference_is_passed_to_orca(self):
+        urls = ["https://linear.app/acme/issue/ENG-1", "https://github.com/a/b/pull/2"]
+        create, _, _ = self.run_main(
+            ["--reference", urls[0], "--reference", urls[1], "thing", "task"],
+            opened("/wt/thing"),
+        )
+        passed = [create[i + 1] for i, a in enumerate(create) if a == "--reference"]
+        self.assertEqual(passed, urls)
+
     def test_another_repository_does_not_borrow_this_ones_default_branch(self):
         create, out, _ = self.run_main(
             ["--repo", "widget", "thing", "task"], opened("/wt/thing")

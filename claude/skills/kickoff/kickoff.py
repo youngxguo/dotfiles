@@ -147,6 +147,13 @@ def main(argv: list[str] | None = None) -> int:
         help="branch to stack on (default: the repository's default branch)",
     )
     parser.add_argument(
+        "--reference",
+        action="append",
+        default=[],
+        metavar="URL",
+        help="URL of the task's ticket or PR, shown on the worktree in Orca; repeatable",
+    )
+    parser.add_argument(
         "--model",
         help="Claude model for the new session (default: Orca's Claude command picks)",
     )
@@ -189,6 +196,8 @@ def main(argv: list[str] | None = None) -> int:
     create = ["worktree", "create", "--repo", repo, "--name", slug]
     create += ["--base-branch", args.base] if args.base else ["--no-parent"]
     create += ["--model", args.model] if args.model else []
+    for url in args.reference:
+        create += ["--reference", url]
     opened = orca(*create, "--agent", "claude", "--prompt", prompt, timeout=600)
 
     worktree = opened.get("worktree") or {}
