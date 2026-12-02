@@ -32,24 +32,13 @@ then say what that review changed.
 
 # Work in Orca
 
-In a session that runs in Orca, work lives where the user can see and steer
-it: every checkout is a workspace Orca made, and every agent session is one
-Orca started. That holds in another repository too, however small the change.
-Ask Orca for the checkout instead of making one by hand (`git worktree add`, a
-clone in a scratch directory).
+Do the work in the session that understands it. Whether a piece goes to
+another agent, and whether that is a subagent or an Orca worker, is your call.
 
-Every agent session you start for a piece of the work is an Orca worker in its
-own child workspace, whether it writes code or only reads: load the
-`orchestration` skill (`orca skills get orchestration`) and start it with
-`orca orchestration worker-start --worktree new-child`, adding `--repo` when
-the piece belongs to another repository. Pass `new-child` every time: the
-skill's default, `--worktree current`, makes a side chat inside this
-workspace, with no row of its own. A worker that starts helpers does the same.
-
-Work you hand off goes through the `kickoff` skill, with `--repo` for another
-repository: it opens a workspace there with an agent on your brief. More work
-for a workspace that already has an agent goes to that agent as a message
-(`orca orchestration send`), not to a second session started there.
-
-Your own subagents are for a search or a lookup whose answer you need in this
-turn.
+In a session that runs in Orca, what leaves the session lives where the user
+can see and steer it. Every checkout, in another repository too, is a
+workspace Orca made. An agent that needs its own branch is an Orca worker in a
+child workspace (`orca orchestration worker-start --worktree new-child`; the
+default, `current`, is a side chat with no row) or, for work you hand off, a
+`kickoff`. A workspace has one agent: more work for it goes to that agent as a
+message (`orca orchestration send`).
