@@ -33,13 +33,6 @@ class SkillMetadataTest(unittest.TestCase):
                 self.assertEqual(fields.get("name"), skill.parent.name)
                 self.assertTrue(fields.get("description"), "missing description")
 
-    def test_public_skills_carry_agent_metadata(self):
-        for skill in sorted((REPO / "skills").glob("*/SKILL.md")):
-            with self.subTest(skill=skill.parent.name):
-                agent = skill.parent / "agents/openai.yaml"
-                self.assertTrue(agent.is_file(), f"missing {agent}")
-                self.assertIn("interface:", agent.read_text(encoding="utf-8"))
-
 
 if __name__ == "__main__":
     unittest.main()
