@@ -47,7 +47,9 @@ skill's default, `--worktree current`, makes a side chat inside this
 workspace, with no row of its own. A worker that starts helpers does the same.
 
 Work you hand off goes through the `kickoff` skill, with `--repo` for another
-repository: it opens a workspace there with an agent on your brief.
+repository: it opens a workspace there with an agent on your brief. More work
+for a workspace that already has an agent goes to that agent as a message
+(`orca orchestration send`), not to a second session started there.
 
 Your own subagents are for a search or a lookup whose answer you need in this
 turn.
