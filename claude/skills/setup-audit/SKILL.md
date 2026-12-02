@@ -54,8 +54,10 @@ history and every session's transcript, leaves out the sessions tools start,
 and prints the window's numbers (sessions, peak concurrency, output by model,
 compactions, transcripts that are gone), then each session: its seats, topics,
 PRs, output, the models the person switched to, and every prompt marked
-`typed`, `kickoff`, `handoff` or `command`. It leaves out the prompt Orca sends
-itself after a restart. Read all of it, not a sample.
+`typed`, `kickoff`, `handoff` or `command`, or, cut to one line, `dispatch`
+(the brief Orca starts a worker with) or `mail` (messages from other agents).
+It leaves out the prompt Orca sends itself after a restart. Read all of it,
+not a sample.
 
 Not every `typed` prompt is the person's. A job, a dispatcher session or devbot
 starting a worker through Orca, or typing into a pane through Herdr, leaves

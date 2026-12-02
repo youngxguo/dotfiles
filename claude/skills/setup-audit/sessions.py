@@ -49,6 +49,12 @@ def local(seconds):
 
 # Orca sends this itself after an app restart; nobody typed it.
 ORCA_RESTART = "Orca restarted. Resume the original unfinished user task"
+# Orca's orchestration writes these two into a chat: the brief that starts a
+# dispatched worker, and mail from another agent (one prompt can carry several).
+DISPATCH = (
+    "You are working inside Orca, a multi-agent IDE. You are a dispatched worker."
+)
+MAIL = re.compile(r"^─+ From: .* \((\w+)\) ─+\nSubject: (.*)$", re.M)
 
 
 def prompt_text(record):
@@ -69,7 +75,8 @@ def prompt_text(record):
 
 
 def classify(text):
-    """(kind, text) for a prompt."""
+    """(kind, text) for a prompt. A dispatch's text is its task on one line,
+    and mail's is each message's type and subject."""
     body = text.strip()
     if body.startswith("<command-name>"):
         name = re.search(r"<command-name>(.*?)</command-name>", body, re.S)
@@ -86,6 +93,12 @@ def classify(text):
         return "kickoff", inner
     if inner.startswith("Handoff from"):
         return "handoff", inner
+    if body.startswith(DISPATCH):
+        return "dispatch", " ".join(body.partition("=== TASK ===")[2].split())
+    if MAIL.match(body):
+        return "mail", "; ".join(
+            f"{kind}: {subject}" for kind, subject in MAIL.findall(body)
+        )
     if body.startswith(ORCA_RESTART) or (body.startswith("<") and inner == body):
         return None, ""
     return "typed", body
@@ -220,6 +233,7 @@ def main():
     )
     print(
         f"records: {totals['typed']} typed, {totals['kickoff']} kickoffs, "
+        f"{totals['dispatch']} dispatches, {totals['mail']} mail, "
         f"{totals['handoff']} handoffs, {totals['command']} slash commands, "
         f"{totals['compaction']} compactions"
     )

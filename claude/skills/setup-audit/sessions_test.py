@@ -46,6 +46,35 @@ class ClassifyTest(unittest.TestCase):
     def test_a_handoff(self):
         self.assertEqual(sessions.classify("Handoff from w2: go")[0], "handoff")
 
+    def test_a_dispatch_brief_is_its_task_on_one_line(self):
+        brief = (
+            f"{sessions.DISPATCH}\nYour task ID is: task_1\n\n=== CLI COMMANDS ===\n"
+            "orca orchestration send\n\n=== TASK ===\n\n## Task\n\nTake ENG-1 to one PR."
+        )
+        self.assertEqual(
+            sessions.classify(brief), ("dispatch", "## Task Take ENG-1 to one PR.")
+        )
+
+    def test_mail_is_each_messages_type_and_subject(self):
+        rule = "─" * 60
+        done = (
+            "──── From: STRUCTWORKER_AB12 (structworker_ab12) (worker_done) ────\n"
+            f'Subject: PR 80 open\nOpened it.\n[Payload: {{"taskId":"task_1"}}]\n{rule}'
+        )
+        blocked = (
+            "──── From: STRUCTWORKER_CD34 (structworker_cd34) [HIGH] (escalation) ────\n"
+            f"Subject: Blocked: no access\nCannot read the repo.\n{rule}"
+        )
+        status = (
+            "──── From: ORCA_SESSION_ID:EF56 (orca_session_id:ef56) (status) ────\n"
+            f"Subject: Re: Question\nYes.\n{rule}"
+        )
+        self.assertEqual(sessions.classify(done), ("mail", "worker_done: PR 80 open"))
+        self.assertEqual(
+            sessions.classify(f"{blocked}\n\n{status}"),
+            ("mail", "escalation: Blocked: no access; status: Re: Question"),
+        )
+
     def test_other_pasted_text_is_typed(self):
         pasted = '<pasted_content id="1">\nsome log'
         self.assertEqual(sessions.classify(pasted), ("typed", pasted))
