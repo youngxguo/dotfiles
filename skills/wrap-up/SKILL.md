@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: "Finish this session's work and remove its worktree: merge what is ready, settle what is open, then tear down. Use for 'wrap up', 'teardown' or 'td', alone or after 'merge' or 'close'."
+description: "Finish this session's work and remove its worktree: merge what the person still wants, close what they dropped, settle what is open, then tear down. Use for 'wrap up', 'teardown' or 'td', alone or after 'merge' or 'close'."
 ---
 
 # Wrap up
@@ -15,11 +15,15 @@ step; this skill sets the order and covers a repository that has none.
    started, anything it left running, and whatever else this message asks for
    ("kickoff 2 and 3 and teardown"). Every later step works from this list.
 2. **Settle what needs no answer.**
-   - An open PR merges once its gates pass: required checks green and the
-     review the repository asks for. Wrapping up is the go-ahead to merge.
-     Wait for the gates and fix what is yours to fix.
-   - A PR the person asked to close closes with the reason in one sentence,
-     and one they asked to keep open stays open.
+   - An open PR for work the person still wants merges once its gates pass:
+     required checks green and the review the repository asks for. Wrapping
+     up is the go-ahead to merge it. Wait for the gates and fix what is yours
+     to fix.
+   - A PR for work the person dropped closes with the reason in one sentence.
+     Dropped is their word at any point in the session, such as "close it",
+     "never mind" or "I don't care about this"; for that work, wrap up means
+     close. A PR already closed stays closed.
+   - A PR they asked to keep open stays open.
    - Commits get pushed, other asks in the message get done, workers get
      collected or stopped, and what is running gets stopped.
 3. **Ask the rest in one round,** each question with your recommended answer.
