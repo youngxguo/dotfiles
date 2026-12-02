@@ -863,8 +863,8 @@ class CseatSettingsTemplateTest(unittest.TestCase):
         self.assertEqual(second, expected)
 
 
-class ClaudeSkillLinksTest(unittest.TestCase):
-    def test_repo_skills_are_linked_into_every_config_dir(self):
+class SkillLinksTest(unittest.TestCase):
+    def test_repo_skills_are_linked_for_the_agents_that_read_them(self):
         with tempfile.TemporaryDirectory(prefix="dotfiles-claude-test-") as tmpdir:
             root = Path(tmpdir)
             home = root / "home"
@@ -876,6 +876,9 @@ class ClaudeSkillLinksTest(unittest.TestCase):
             )
             (skill / "rebump.py").write_text("", encoding="utf-8")
             (repo / "claude/skills/notes").mkdir()
+            shared = repo / "skills/tidy"
+            shared.mkdir(parents=True)
+            (shared / "SKILL.md").write_text("---\nname: tidy\n---\n", encoding="utf-8")
             for name in (".claude2", ".claude99"):
                 (home / name).mkdir(parents=True)
 
@@ -883,8 +886,8 @@ class ClaudeSkillLinksTest(unittest.TestCase):
                 mock.patch.object(install, "HOME", home),
                 mock.patch.object(install, "REPO_ROOT", repo),
             ):
-                links = install.links_for("claude")
-                install.apply_links(links)
+                install.apply_links(install.links_for("claude"))
+                install.apply_links(install.links_for("skills"))
 
             for config_dir in (".claude", ".claude2", ".claude99"):
                 link = home / config_dir / "skills/rebump"
@@ -892,6 +895,12 @@ class ClaudeSkillLinksTest(unittest.TestCase):
                 self.assertEqual(link.resolve(), skill.resolve())
                 self.assertTrue((link / "rebump.py").is_file())
                 self.assertFalse((home / config_dir / "skills/notes").exists())
+                self.assertEqual(
+                    (home / config_dir / "skills/tidy").resolve(), shared.resolve()
+                )
+            # Codex and Pi read ~/.agents/skills: the shared tree only.
+            self.assertEqual((home / ".agents/skills/tidy").resolve(), shared.resolve())
+            self.assertFalse((home / ".agents/skills/rebump").exists())
 
 
 class SetupAuditJobInstallTest(unittest.TestCase):
