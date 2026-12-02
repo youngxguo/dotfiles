@@ -206,17 +206,18 @@ message, in this order:
 
 1. **Verdict.** One or two sentences on how the work and the setup went, and
    the one thing to do today. It comes from whichever half costs more.
-2. **Changes to make.** One numbered list across both halves, ranked by cost,
-   five items at most; a finding below the cut is left out. Each item is three
-   short parts, in this order:
-   - **What happened**, in bold: one or two plain sentences that tell the
-     story to someone who was not there. Say who did what and what went
-     wrong, in everyday words, and describe each thing by what it is ("the
-     chat planning the scan page", "the script that collects your prompts").
+2. **Changes to make.** One table across both halves, ranked by cost, five
+   rows at most; a finding below the cut is left out. Its columns, in order:
+   - **#**, the number the person answers by.
+   - **What happened:** one or two plain sentences that tell the story to
+     someone who was not there. Say who did what and what went wrong, in
+     everyday words, and describe each thing by what it is ("the chat
+     planning the scan page", "the script that collects your prompts").
    - **Fix:** one sentence with the one thing to do and who does it: they run
      a command, they decide, or this pane or a kickoff does it on their word.
-   - **Evidence:** the quoted line, what it cost, and since when. Chat names,
-     PR numbers, paths and commands belong here and only here.
+   - **Evidence:** the quoted line, what it cost, and since when, kept to a
+     few lines. Chat names, PR numbers, paths and commands belong in this
+     column and only here.
 3. **Standing.** One line each, when there are any.
 4. **Skipped.** One line naming the surfaces not read and why, when there are
    any.
