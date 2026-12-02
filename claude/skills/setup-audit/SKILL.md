@@ -83,9 +83,9 @@ its panes, and a worktree Orca has removed leaves only its transcripts.
 
 **What the guidance already says.** Before calling a correction unwritten,
 grep the places it could live: the skills and rules in dotfiles
-(`agents/global-rules.md`, `claude/skills/*`), the repository's `AGENTS.md`
-files (a monorepo has several), its skills and the docs they include, and the
-seat's memories. Name the place that comes closest.
+(`agents/global-rules.md`, `skills/*`, `claude/skills/*`), the repository's
+`AGENTS.md` files (a monorepo has several), its skills and the docs they
+include, and the seat's memories. Name the place that comes closest.
 
 ## 3. Read the setup
 

@@ -396,6 +396,10 @@ def herdr_auto_title_config_path():
     return base / "herdr-auto-title/config.env"
 
 
+def repo_skills(tree):
+    return sorted(path.parent for path in (REPO_ROOT / tree).glob("*/SKILL.md"))
+
+
 def managed_links():
     links = [
         ("zsh", REPO_ROOT / "zsh/zshrc", HOME / ".zshrc"),
@@ -434,6 +438,13 @@ def managed_links():
         ("gh", REPO_ROOT / "github/gh-dash.yml", HOME / ".config/gh-dash/config.yml")
     )
 
+    # skills/ holds the skills any agent can run, claude/skills the ones that
+    # drive Claude itself. Codex and Pi read ~/.agents/skills; Claude reads
+    # only its own config dirs, so those get both trees.
+    shared_skills = repo_skills("skills")
+    for skill in shared_skills:
+        links.append(("skills", skill, HOME / ".agents/skills" / skill.name))
+    claude_skills = shared_skills + repo_skills("claude/skills")
     for config_dir in claude_config_dirs():
         links.append(
             (
@@ -442,14 +453,8 @@ def managed_links():
                 config_dir / "rules/dotfiles-agents.md",
             )
         )
-        for skill_dir in sorted((REPO_ROOT / "claude/skills").glob("*/SKILL.md")):
-            links.append(
-                (
-                    "claude",
-                    skill_dir.parent,
-                    config_dir / "skills" / skill_dir.parent.name,
-                )
-            )
+        for skill in claude_skills:
+            links.append(("claude", skill, config_dir / "skills" / skill.name))
     links.append(
         (
             "claude",
@@ -1783,6 +1788,7 @@ def run_install_flow():
     install_btop()
     install_terminal_browser()
     install_claude()
+    apply_links(links_for("skills"))
     install_setup_audit_job()
     install_codex()
     install_pi()
