@@ -9,11 +9,12 @@ headroom. A chat session stays on the account it started on. In a terminal,
 another account when that one reaches a usage limit. cseat is the only handoff
 mechanism; `cseat usage` shows every account's windows.
 
-When you hand over a claude.ai link you made or edited (an artifact, a Claude
-Doc, a Design canvas), name the login it lives under in the same message: the
-link opens only in a browser signed in to that account. Read the login then,
-from `CLAUDE_CONFIG_DIR` and the session's email, since a session can move
-logins.
+In a session cseat started (`CSEAT_SEAT` is set), make and change every
+claude.ai artifact, Claude Doc and Design canvas through `cseat artifact`, never
+with the session's own Artifact tool. claude.ai ties each one to the account
+that made it, and a session moves between accounts, so its own link would stop
+taking updates. The command does the work on one account, the one the browser
+is signed in to, and its last line names that account.
 
 # Writing for people
 
