@@ -15,20 +15,22 @@ step; this skill sets the order and covers a repository that has none.
    started, anything it left running, and whatever else this message asks for
    ("kickoff 2 and 3 and teardown"). Every later step works from this list.
 2. **Settle what needs no answer.**
-   - An open PR for work the person still wants merges once its gates pass:
-     required checks green and the review the repository asks for. Wrapping
-     up is the go-ahead to merge it. Wait for the gates and fix what is yours
-     to fix.
+   - Work the person still wants merges, wherever it stands. Uncommitted
+     changes get committed, commits get pushed, a PR gets opened, and the PR
+     merges once its gates pass: required checks green and the review the
+     repository asks for. Wrapping up is the go-ahead for all of it. Wait for
+     the gates and fix what is yours to fix.
    - A PR for work the person dropped closes with the reason in one sentence.
      Dropped is their word at any point in the session, such as "close it",
      "never mind" or "I don't care about this"; for that work, wrap up means
      close. A PR already closed stays closed.
    - A PR they asked to keep open stays open.
-   - Commits get pushed, other asks in the message get done, workers get
-     collected or stopped, and what is running gets stopped.
+   - Other asks in the message get done, workers get collected or stopped,
+     and what is running gets stopped.
 3. **Ask the rest in one round,** each question with your recommended answer.
-   Unfinished work the person said yes to: finish, ticket or drop. Uncommitted
-   files: keep or drop. With nothing left on the list, ask nothing.
+   Unfinished work the person said yes to: finish, ticket or drop. Files that
+   are no part of the work, such as a stray log: keep or drop. With nothing
+   left on the list, ask nothing.
 4. **Tear down** once every item is merged, closed, handed on or dropped on
    the person's word. Remove the linked worktree and its local branch; the
    main checkout and the remote branch stay. Under Orca,
