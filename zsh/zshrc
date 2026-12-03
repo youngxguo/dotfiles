@@ -118,3 +118,6 @@ if (( $+functions[cseat] || $+commands[cseat] )); then
   alias cr="cseat run --handoff"
   alias cf="cseat run --handoff --model fable"
 fi
+
+# Added by Antigravity CLI installer
+export PATH="$HOME/.local/bin:$PATH"
