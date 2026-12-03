@@ -18,8 +18,10 @@ step; this skill sets the order and covers a repository that has none.
    - Work the person still wants merges, wherever it stands. Uncommitted
      changes get committed, commits get pushed, a PR gets opened, and the PR
      merges once its gates pass: required checks green and the review the
-     repository asks for. Wrapping up is the go-ahead for all of it. Wait for
-     the gates and fix what is yours to fix.
+     repository asks for. Wrapping up is the go-ahead for all of it. Fix what
+     is yours to fix. The wait for the gates runs in a background agent,
+     never in your own turn, so a message the person types meanwhile is
+     still answered.
    - A PR for work the person dropped closes with the reason in one sentence.
      Dropped is their word at any point in the session, such as "close it",
      "never mind" or "I don't care about this"; for that work, wrap up means
