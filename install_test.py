@@ -1069,6 +1069,41 @@ class NeovimPluginCommandTest(unittest.TestCase):
         commands = [call.args[0] for call in run_mock.call_args_list]
         self.assertEqual(commands, install.neovim_plugin_commands())
 
+    def test_install_applies_the_repo_lock_and_only_an_update_changes_it(self):
+        """lazy ends every operation by rewriting the lock from what is checked
+        out. After a pull that would hand lazy.restore this machine's old
+        commits, and leave the checkout modified."""
+        for update, left in ((False, "pulled"), (True, "this machine")):
+            with tempfile.TemporaryDirectory(prefix="dotfiles-nvim-test-") as tmpdir:
+                repo = Path(tmpdir) / "repo"
+                lock = repo / "neovim/lazy-lock.json"
+                lock.parent.mkdir(parents=True)
+                lock.write_text("pulled", encoding="utf-8")
+                read = []
+
+                def lazy(command):
+                    read.append(lock.read_text(encoding="utf-8"))
+                    lock.write_text("this machine", encoding="utf-8")
+
+                with (
+                    mock.patch.object(install, "REPO_ROOT", repo),
+                    mock.patch.object(install, "VERIFY_MODE", False),
+                    mock.patch.object(install, "UPDATE_PLUGINS", update),
+                    mock.patch.object(install, "install_package"),
+                    mock.patch.object(install, "install_homebrew_only_package"),
+                    mock.patch.object(install, "ensure_typescript_fallback"),
+                    mock.patch.object(install, "ensure_fd_compat_shim"),
+                    mock.patch.object(install, "apply_links"),
+                    mock.patch.object(
+                        install, "command_exists", side_effect=lambda cmd: cmd == "nvim"
+                    ),
+                    mock.patch.object(install, "run", side_effect=lazy),
+                ):
+                    install.install_neovim()
+
+                self.assertEqual(read, ["pulled"] * len(read))
+                self.assertEqual(lock.read_text(encoding="utf-8"), left)
+
     def test_verify_mode_does_not_run_neovim(self):
         with tempfile.TemporaryDirectory(prefix="dotfiles-nvim-test-") as tmpdir:
             root = Path(tmpdir)

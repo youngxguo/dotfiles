@@ -1760,8 +1760,15 @@ def install_neovim():
         print("skipping neovim config: nvim is not installed")
         return
     apply_links(links_for("neovim"))
+    lock = REPO_ROOT / "neovim/lazy-lock.json"
+    pinned = lock.read_bytes()
     for command in neovim_plugin_commands(update=UPDATE_PLUGINS):
         run(command)
+        # lazy ends every operation by rewriting the lock from what this machine
+        # has checked out. Unless this is an update the repo's lock goes back,
+        # so lazy.restore reads the commits a pull brought in.
+        if not UPDATE_PLUGINS:
+            lock.write_bytes(pinned)
     if command_exists("tree-sitter"):
         run(neovim_parser_command())
     else:
