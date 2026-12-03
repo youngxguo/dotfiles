@@ -45,7 +45,11 @@ PI_NPM_PACKAGE = "@earendil-works/pi-coding-agent"
 # updates them in place.
 SKILLS_CLI = "skills@1.7.6"
 CLAUDE_EXTERNAL_SKILLS = {
-    "mattpocock/skills": ("grilling", "grill-me", "wait-what", "writing-for-agents")
+    "mattpocock/skills": ("grilling", "grill-me", "wait-what", "writing-for-agents"),
+    # pstack, from the tree cursor/plugins generates for Claude Code.
+    "https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code": (
+        "statechart",
+    ),
 }
 # pi's package.json engines field.
 PI_MIN_NODE_VERSION = (22, 19, 0)
@@ -1044,6 +1048,8 @@ def install_claude():
     point_cseat_at_claude_settings()
     merge_claude_global_config()
     install_claude_herdr_skill()
+    # statechart gets TLC, Java and Lean from mise on its first run.
+    install_homebrew_only_package("mise")
     if not VERIFY_MODE:
         install_claude_external_skills()
         install_claude_herdr_integrations()
