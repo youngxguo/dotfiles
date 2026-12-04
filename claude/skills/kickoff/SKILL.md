@@ -15,7 +15,9 @@ the session that does the work, instead of being compressed into a brief.
 
 The worker grills by default. Pass `--no-grill` only when the request already
 pins the shape: a named PR to rebase or merge, a one-line fix, a brief the user
-wrote out themselves, or a shape already settled in this conversation. Either
+wrote out themselves, or a shape the user settled in this conversation. A
+design you drafted yourself is not settled until the user says yes to it; until
+then it goes in the brief as a proposal and the worker grills. Either
 way the worktree opens in the background and focus stays where the user is;
 they switch to the worker's session in Orca to answer when they're ready.
 

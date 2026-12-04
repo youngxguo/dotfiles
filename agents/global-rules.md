@@ -31,6 +31,12 @@ own approach before presenting it or opening a PR. Ask whether it goes deep
 enough that the problem won't come back, and whether a simpler shape would do,
 then say what that review changed.
 
+# Other open work
+
+Before building, look for other open work in the same area, in every
+repository: open pull requests, other checkouts and the agents working in them.
+Tell the user about any you find.
+
 # Work in Orca
 
 Do the work in the session that understands it. Whether a piece goes to
