@@ -43,3 +43,6 @@ child workspace (`orca orchestration worker-start --worktree new-child`; the
 default, `current`, is a side chat with no row) or, for work you hand off, a
 `kickoff`. A workspace has one agent: more work for it goes to that agent as a
 message (`orca orchestration send`).
+
+Before building, look at the other open Orca workspaces, in every repository,
+and tell the user about any that work in the same area.
