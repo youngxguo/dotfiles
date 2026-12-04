@@ -1,13 +1,14 @@
 ---
 name: wrap-up
-description: "Finish this session's work and remove its worktree: merge what the person still wants, close what they dropped, settle what is open, then tear down. Use for 'wrap up', 'teardown' or 'td', alone or after 'merge' or 'close'."
+description: "Finish this session's work and remove its worktree: merge what the person still wants, close what they dropped, settle what is open, then tear down. Use for 'wrap up', 'teardown' or 'td', alone or after 'merge' or 'close', and for 'punt', which drops all of it and asks nothing."
 ---
 
 # Wrap up
 
-The person is done here. A wrap up ends with nothing open, nothing lost and
-the worktree gone. A repository's own merge, close or teardown skill does its
-step; this skill sets the order and covers a repository that has none.
+The person is done here. A wrap up ends with nothing open, nothing they still
+want lost and the worktree gone. A repository's own merge, close or teardown
+skill does its step; this skill sets the order and covers a repository that
+has none.
 
 1. **Take stock.** List what this session leaves open: its PRs and their
    state, uncommitted or unpushed work, anything the person said yes to that
@@ -40,6 +41,14 @@ step; this skill sets the order and covers a repository that has none.
    `git worktree remove`. Removal ends this session, so it is the last call,
    scheduled a few seconds out, after the report.
 
-The report is two lines: what merged, closed or was handed on, and what was
-removed. While an item waits on a gate or an answer, the worktree stays and
-the report names what it waits on.
+The report is two lines: what merged, closed, was discarded or was handed on,
+and what was removed. While an item waits on a gate or an answer, the worktree
+stays and the report names what it waits on.
+
+## Punt
+
+A punt is the wrap up for a thread the person pulled on and let go. The whole
+list is dropped: open PRs close, uncommitted and unpushed work is discarded,
+workers stop, and nothing gets built, ticketed or asked. Punting is the
+go-ahead for all of it. What already merged stays merged. "Punt" said of one
+item drops that item, and the session goes on.
