@@ -37,8 +37,22 @@ HERDR_LOCAL_PLUGINS = (
     ("herdr/plugins/agent-index", "young.agent-index"),
     ("herdr/plugins/worktree-cleanup", "young.worktree-cleanup"),
 )
-SETUP_AUDIT_JOB = "setup-audit-kickoff"
-SETUP_AUDIT_LAUNCHD_LABEL = f"com.young.{SETUP_AUDIT_JOB}"
+# The scheduled jobs: the command in ~/.local/bin (also the launchd label and
+# the systemd unit) -> its script here, its directory under ~/.local/state, and
+# what it does. Each is a launchd agent on macOS and a systemd user timer on
+# Linux, ticking every ten minutes; the script decides whether a tick has work.
+JOBS = {
+    "setup-audit-kickoff": (
+        "claude/skills/setup-audit/setup-audit-kickoff",
+        "setup-audit",
+        "Kick off the daily setup audit",
+    ),
+    "keep-checkouts-fresh": (
+        "git/keep_checkouts_fresh.py",
+        "keep-checkouts-fresh",
+        "Fast-forward the main checkouts",
+    ),
+}
 PI_NPM_PACKAGE = "@earendil-works/pi-coding-agent"
 # Third-party Claude skills, installed with the skills CLI (vercel-labs/skills)
 # into ~/.claude and linked into every other account. `npx skills update -g`
@@ -471,13 +485,8 @@ def managed_links():
     links.append(
         ("codex", REPO_ROOT / "agents/global-rules.md", HOME / ".codex/AGENTS.md")
     )
-    links.append(
-        (
-            "setup-audit",
-            REPO_ROOT / "claude/skills/setup-audit" / SETUP_AUDIT_JOB,
-            HOME / ".local/bin" / SETUP_AUDIT_JOB,
-        )
-    )
+    for job, (source, _, _) in JOBS.items():
+        links.append(("jobs", REPO_ROOT / source, HOME / ".local/bin" / job))
 
     pi_extensions_dir = REPO_ROOT / "pi/extensions"
     if pi_extensions_dir.is_dir():
@@ -1091,7 +1100,7 @@ def write_if_changed(path, content):
     return True
 
 
-def setup_audit_job_path():
+def job_path():
     """launchd and systemd start jobs with none of the shell setup."""
     entries = [str(HOME / ".local/bin")]
     prefix = brew_prefix()
@@ -1101,10 +1110,11 @@ def setup_audit_job_path():
     return ":".join(dict.fromkeys(entries))
 
 
-def setup_audit_launchd_plist(script):
-    log = str(HOME / ".local/state/setup-audit/launchd.log")
+def launchd_plist(job):
+    _, state, _ = JOBS[job]
+    log = str(HOME / ".local/state" / state / "launchd.log")
     return {
-        "Label": SETUP_AUDIT_LAUNCHD_LABEL,
+        "Label": f"com.young.{job}",
         # macOS grants ~/Documents, where the repo lives, per binary and denies
         # it to a launchd-run shell, so the job starts through python, which
         # holds that grant (Settings > Privacy > Files and Folders).
@@ -1112,14 +1122,14 @@ def setup_audit_launchd_plist(script):
             sys.executable,
             "-c",
             "import subprocess, sys; sys.exit(subprocess.run(sys.argv[1:]).returncode)",
-            str(script),
+            str(HOME / ".local/bin" / job),
         ],
-        # The 09:00 slot runs at the first wake when the Mac sleeps through it;
-        # the ten-minute ticks retry until Orca and the network are up.
+        # The ten-minute ticks stop while the Mac sleeps; the 09:00 slot is the
+        # one launchd runs at the first wake when the Mac sleeps through it.
         "StartCalendarInterval": {"Hour": 9, "Minute": 0},
         "StartInterval": 600,
         "RunAtLoad": True,
-        "EnvironmentVariables": {"PATH": setup_audit_job_path()},
+        "EnvironmentVariables": {"PATH": job_path()},
         "StandardOutPath": log,
         "StandardErrorPath": log,
     }
@@ -1134,14 +1144,15 @@ def launchd_job_disabled(domain, label):
     return bool(re.search(rf'"{re.escape(label)}" => (disabled|true)', listing))
 
 
-def install_setup_audit_launchd(script):
-    plist = HOME / f"Library/LaunchAgents/{SETUP_AUDIT_LAUNCHD_LABEL}.plist"
-    changed = write_if_changed(plist, plistlib.dumps(setup_audit_launchd_plist(script)))
+def install_launchd_job(job):
+    label = f"com.young.{job}"
+    plist = HOME / f"Library/LaunchAgents/{label}.plist"
+    changed = write_if_changed(plist, plistlib.dumps(launchd_plist(job)))
     if VERIFY_MODE:
         print("verify mode: skipping launchctl")
         return
     domain = f"gui/{os.getuid()}"
-    service = f"{domain}/{SETUP_AUDIT_LAUNCHD_LABEL}"
+    service = f"{domain}/{label}"
     loaded = (
         subprocess.run(
             ["launchctl", "print", service],
@@ -1150,17 +1161,15 @@ def install_setup_audit_launchd(script):
         ).returncode
         == 0
     )
-    # The audit runs on one of the person's machines. Any other turns it off
-    # with `launchctl disable`, which launchd keeps for that machine alone.
-    if launchd_job_disabled(domain, SETUP_AUDIT_LAUNCHD_LABEL):
+    # A machine turns a job off with `launchctl disable`, which launchd keeps
+    # for that machine alone: the audit runs on one of the person's machines.
+    if launchd_job_disabled(domain, label):
         if loaded:
             subprocess.run(["launchctl", "bootout", service], stderr=subprocess.DEVNULL)
-        print(
-            f"launchd job {SETUP_AUDIT_LAUNCHD_LABEL} is disabled here; leaving it off"
-        )
+        print(f"launchd job {label} is disabled here; leaving it off")
         return
     if loaded and not changed:
-        print(f"launchd job {SETUP_AUDIT_LAUNCHD_LABEL} already loaded")
+        print(f"launchd job {label} already loaded")
         return
     if loaded:
         subprocess.run(["launchctl", "bootout", service], stderr=subprocess.DEVNULL)
@@ -1170,19 +1179,20 @@ def install_setup_audit_launchd(script):
         print(f"warning: launchctl would not load {plist}; it loads at the next login")
 
 
-def setup_audit_systemd_units(script):
+def systemd_units(job):
+    _, _, description = JOBS[job]
     service = f"""[Unit]
-Description=Kick off the daily setup audit
+Description={description}
 
 [Service]
 Type=oneshot
-Environment="PATH={setup_audit_job_path()}"
-ExecStart={script}
+Environment="PATH={job_path()}"
+ExecStart={HOME / ".local/bin" / job}
 """
     # Persistent runs a tick missed while the machine was off or asleep at the
-    # next start; the ten-minute ticks retry until Orca and the network are up.
-    timer = """[Unit]
-Description=Tick the setup audit kickoff every ten minutes
+    # next start.
+    timer = f"""[Unit]
+Description={description}, every ten minutes
 
 [Timer]
 OnCalendar=*:0/10
@@ -1191,53 +1201,46 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 """
-    return {
-        f"{SETUP_AUDIT_JOB}.service": service,
-        f"{SETUP_AUDIT_JOB}.timer": timer,
-    }
+    return {f"{job}.service": service, f"{job}.timer": timer}
 
 
-def install_setup_audit_systemd(script):
+def install_systemd_job(job):
     unit_dir = HOME / ".config/systemd/user"
     # A timer linked to /dev/null is systemd's mask: the machine's own off switch.
-    timer = unit_dir / f"{SETUP_AUDIT_JOB}.timer"
+    timer = unit_dir / f"{job}.timer"
     if timer.is_symlink() and os.path.realpath(timer) == os.devnull:
         print(f"systemd timer {timer.name} is masked here; leaving it off")
         return
     changed = False
-    for name, content in setup_audit_systemd_units(script).items():
+    for name, content in systemd_units(job).items():
         changed |= write_if_changed(unit_dir / name, content.encode())
     if VERIFY_MODE:
         print("verify mode: skipping systemctl")
         return
     if not command_exists("systemctl"):
         print(
-            "skipping setup-audit schedule: systemctl is not available "
-            f"(run {SETUP_AUDIT_JOB} by hand)"
+            f"skipping {job} schedule: systemctl is not available (run {job} by hand)"
         )
         return
     try:
         if changed:
             run(["systemctl", "--user", "daemon-reload"])
-        run(["systemctl", "--user", "enable", "--now", f"{SETUP_AUDIT_JOB}.timer"])
+        run(["systemctl", "--user", "enable", "--now", f"{job}.timer"])
     except subprocess.CalledProcessError:
-        print(
-            "skipping setup-audit schedule: no systemd user session "
-            f"(run {SETUP_AUDIT_JOB} by hand)"
-        )
+        print(f"skipping {job} schedule: no systemd user session (run {job} by hand)")
 
 
-def install_setup_audit_job():
-    print("installing setup-audit job")
-    apply_links(links_for("setup-audit"))
-    script = HOME / ".local/bin" / SETUP_AUDIT_JOB
-    (HOME / ".local/state/setup-audit").mkdir(parents=True, exist_ok=True)
-    if sys.platform == "darwin":
-        install_setup_audit_launchd(script)
-    elif sys.platform.startswith("linux"):
-        install_setup_audit_systemd(script)
-    else:
-        print(f"skipping setup-audit schedule: no scheduler for {sys.platform}")
+def install_jobs():
+    print("installing scheduled jobs")
+    apply_links(links_for("jobs"))
+    for job, (_, state, _) in JOBS.items():
+        (HOME / ".local/state" / state).mkdir(parents=True, exist_ok=True)
+        if sys.platform == "darwin":
+            install_launchd_job(job)
+        elif sys.platform.startswith("linux"):
+            install_systemd_job(job)
+        else:
+            print(f"skipping {job} schedule: no scheduler for {sys.platform}")
 
 
 def node_version():
@@ -1802,7 +1805,7 @@ def run_install_flow():
     install_terminal_browser()
     install_claude()
     apply_links(links_for("skills"))
-    install_setup_audit_job()
+    install_jobs()
     install_codex()
     install_pi()
     merge_orca_keybindings()
