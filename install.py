@@ -38,20 +38,15 @@ HERDR_LOCAL_PLUGINS = (
     ("herdr/plugins/worktree-cleanup", "young.worktree-cleanup"),
 )
 # The scheduled jobs: the command in ~/.local/bin (also the launchd label and
-# the systemd unit) -> its script here, its directory under ~/.local/state, and
-# what it does. Each is a launchd agent on macOS and a systemd user timer on
-# Linux, ticking every ten minutes; the script decides whether a tick has work.
+# the systemd unit) -> its script here and its directory under ~/.local/state.
+# Each is a launchd agent on macOS and a systemd user timer on Linux, ticking
+# every ten minutes; the script decides whether a tick has work.
 JOBS = {
     "setup-audit-kickoff": (
         "claude/skills/setup-audit/setup-audit-kickoff",
         "setup-audit",
-        "Kick off the daily setup audit",
     ),
-    "keep-checkouts-fresh": (
-        "git/keep_checkouts_fresh.py",
-        "keep-checkouts-fresh",
-        "Fast-forward the main checkouts",
-    ),
+    "keep-checkouts-fresh": ("git/keep_checkouts_fresh.py", "keep-checkouts-fresh"),
 }
 PI_NPM_PACKAGE = "@earendil-works/pi-coding-agent"
 # Third-party Claude skills, installed with the skills CLI (vercel-labs/skills)
@@ -485,7 +480,7 @@ def managed_links():
     links.append(
         ("codex", REPO_ROOT / "agents/global-rules.md", HOME / ".codex/AGENTS.md")
     )
-    for job, (source, _, _) in JOBS.items():
+    for job, (source, _) in JOBS.items():
         links.append(("jobs", REPO_ROOT / source, HOME / ".local/bin" / job))
 
     pi_extensions_dir = REPO_ROOT / "pi/extensions"
@@ -1111,7 +1106,7 @@ def job_path():
 
 
 def launchd_plist(job):
-    _, state, _ = JOBS[job]
+    _, state = JOBS[job]
     log = str(HOME / ".local/state" / state / "launchd.log")
     return {
         "Label": f"com.young.{job}",
@@ -1180,21 +1175,14 @@ def install_launchd_job(job):
 
 
 def systemd_units(job):
-    _, _, description = JOBS[job]
-    service = f"""[Unit]
-Description={description}
-
-[Service]
+    service = f"""[Service]
 Type=oneshot
 Environment="PATH={job_path()}"
 ExecStart={HOME / ".local/bin" / job}
 """
     # Persistent runs a tick missed while the machine was off or asleep at the
     # next start.
-    timer = f"""[Unit]
-Description={description}, every ten minutes
-
-[Timer]
+    timer = """[Timer]
 OnCalendar=*:0/10
 Persistent=true
 
@@ -1233,7 +1221,7 @@ def install_systemd_job(job):
 def install_jobs():
     print("installing scheduled jobs")
     apply_links(links_for("jobs"))
-    for job, (_, state, _) in JOBS.items():
+    for job, (_, state) in JOBS.items():
         (HOME / ".local/state" / state).mkdir(parents=True, exist_ok=True)
         if sys.platform == "darwin":
             install_launchd_job(job)

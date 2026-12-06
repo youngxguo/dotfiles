@@ -76,22 +76,23 @@ class GitTest(unittest.TestCase):
         self.remote = Remote(self.root)
 
 
-class FreshenTest(GitTest):
+class PullTest(GitTest):
     def test_a_checkout_behind_its_remote_is_fast_forwarded(self):
         checkout = self.remote.checkout("main-checkout")
         before = git(checkout, "rev-parse", "HEAD")
         merged = self.remote.push("rules.md", "two\n")
 
-        self.assertEqual(fresh.freshen(checkout), f"{before[:7]}..{merged[:7]}")
+        self.assertEqual(fresh.pull(checkout), f"{before[:7]}..{merged[:7]}")
         self.assertEqual((checkout / "rules.md").read_text(), "two\n")
-        self.assertEqual(fresh.freshen(checkout), "")
+        self.assertEqual(fresh.pull(checkout), "")
 
     def test_an_edit_the_change_does_not_touch_rides_along(self):
         checkout = self.remote.checkout("main-checkout")
+        git(checkout, "config", "pull.rebase", "true")
         (checkout / "notes.md").write_text("mine\n")
         merged = self.remote.push("rules.md", "two\n")
 
-        self.assertIn(merged[:7], fresh.freshen(checkout))
+        self.assertIn(merged[:7], fresh.pull(checkout))
         self.assertEqual((checkout / "notes.md").read_text(), "mine\n")
 
     def test_an_edit_the_change_touches_leaves_the_checkout_alone(self):
@@ -100,58 +101,68 @@ class FreshenTest(GitTest):
         (checkout / "rules.md").write_text("mine\n")
         self.remote.push("rules.md", "two\n")
 
-        said = fresh.freshen(checkout)
-        self.assertTrue(said.startswith("left alone: "), said)
+        said = fresh.pull(checkout)
+        self.assertTrue(said.startswith("not pulled: "), said)
         self.assertIn("rules.md", said)
         self.assertEqual(git(checkout, "rev-parse", "HEAD"), before)
         self.assertEqual((checkout / "rules.md").read_text(), "mine\n")
 
     def test_a_local_commit_the_remote_lacks_leaves_the_checkout_alone(self):
         checkout = self.remote.checkout("main-checkout")
+        git(checkout, "config", "pull.rebase", "true")
         (checkout / "notes.md").write_text("mine\n")
         git(checkout, "add", "notes.md")
         git(checkout, "commit", "--quiet", "-m", "local")
         local = git(checkout, "rev-parse", "HEAD")
-        self.assertEqual(fresh.freshen(checkout), "")  # ahead only: nothing to pull
+        self.assertEqual(fresh.pull(checkout), "")  # ahead only: nothing to pull
 
         self.remote.push("rules.md", "two\n")
-        self.assertTrue(fresh.freshen(checkout).startswith("left alone: "))
+        self.assertEqual(
+            fresh.pull(checkout),
+            "not pulled: fatal: Not possible to fast-forward, aborting.",
+        )
         self.assertEqual(git(checkout, "rev-parse", "HEAD"), local)
 
-    def test_another_branch_leaves_the_checkout_alone(self):
+    def test_a_branch_with_no_upstream_leaves_the_checkout_alone(self):
         checkout = self.remote.checkout("main-checkout")
         git(checkout, "checkout", "--quiet", "-b", "me/thing")
         before = git(checkout, "rev-parse", "HEAD")
         self.remote.push("rules.md", "two\n")
 
-        self.assertEqual(fresh.freshen(checkout), "left alone: on me/thing, not main")
+        said = fresh.pull(checkout)
+        self.assertTrue(said.startswith("not pulled: There is no tracking"), said)
         self.assertEqual(git(checkout, "rev-parse", "HEAD"), before)
         self.assertEqual(git(checkout, "rev-parse", "main"), before)
 
     def test_a_remote_that_does_not_answer_is_said_not_raised(self):
         checkout = self.remote.checkout("main-checkout")
         git(checkout, "remote", "set-url", "origin", str(self.root / "gone.git"))
-        self.assertTrue(fresh.freshen(checkout).startswith("cannot fetch: "))
-
-    def test_a_clone_with_no_recorded_default_branch_asks_the_remote(self):
-        checkout = self.remote.checkout("main-checkout")
-        git(checkout, "remote", "set-head", "origin", "--delete")
-        merged = self.remote.push("rules.md", "two\n")
-        self.assertIn(merged[:7], fresh.freshen(checkout))
+        self.assertTrue(fresh.pull(checkout).startswith("not pulled: "))
 
 
 class TickTest(GitTest):
-    def tick(self, dotfiles, others):
+    def tick(self, dotfiles, others=(), code=0):
+        """One run of the job; returns the installer call and the lines said."""
         out = io.StringIO()
+        shell = mock.Mock(return_value=mock.Mock(returncode=code))
+        listing = json.dumps({"result": {"repos": [{"path": str(p)} for p in others]}})
+        orca = mock.Mock(return_value=mock.Mock(stdout=listing))
+        real = subprocess.run
+
+        def run(cmd, **kwargs):
+            if cmd[0] == "git":
+                return real(cmd, **kwargs)
+            return orca(cmd, **kwargs) if cmd[1:2] == ["repo"] else shell(cmd, **kwargs)
+
         with (
             mock.patch.object(fresh, "REPO", dotfiles),
             mock.patch.object(fresh, "STATE", self.root / "state"),
-            mock.patch.object(fresh, "orca_checkouts", return_value=others),
-            mock.patch.object(fresh, "install_when_moved"),
+            mock.patch.object(fresh.subprocess, "run", run),
             contextlib.redirect_stdout(out),
         ):
             fresh.main()
-        return [line.split(" ", 3)[3] for line in out.getvalue().splitlines()]
+        self.assertEqual(orca.call_args.args[0][1:], ["repo", "list", "--json"])
+        return shell, [line.split(" ", 3)[3] for line in out.getvalue().splitlines()]
 
     def test_every_checkout_moves_and_a_quiet_tick_says_nothing(self):
         dotfiles = self.remote.checkout("dotfiles")
@@ -160,80 +171,50 @@ class TickTest(GitTest):
         a = self.remote.push("rules.md", "two\n")
         b = work.push("rules.md", "two\n")
 
-        said = self.tick(dotfiles, [other, dotfiles])
-        self.assertEqual(len(said), 2, said)
+        _, said = self.tick(dotfiles, [other, dotfiles])
+        self.assertEqual(len(said), 4, said)
         self.assertTrue(said[0].startswith("dotfiles: ") and a[:7] in said[0], said)
         self.assertTrue(said[1].startswith("product: ") and b[:7] in said[1], said)
-        self.assertEqual(self.tick(dotfiles, [other]), [])
+        self.assertEqual(self.tick(dotfiles, [other])[1], [])
 
     def test_a_stuck_checkout_is_said_once_until_it_changes(self):
         dotfiles = self.remote.checkout("dotfiles")
-        work = Remote(self.root, "work")
-        other = work.checkout("product")
-        git(other, "checkout", "--quiet", "-b", "me/thing")
+        other = Remote(self.root, "work").checkout("product")
+        git(other, "checkout", "--quiet", "--detach")
 
-        stuck = ["product: left alone: on me/thing, not main"]
-        self.assertEqual(self.tick(dotfiles, [other]), stuck)
-        self.assertEqual(self.tick(dotfiles, [other]), [])
+        stuck = self.tick(dotfiles, [other])[1]
+        self.assertEqual(len(stuck), 1, stuck)
+        self.assertTrue(stuck[0].startswith("product: not pulled: "), stuck)
+        self.assertEqual(self.tick(dotfiles, [other])[1], [])
         git(other, "checkout", "--quiet", "main")
-        self.assertEqual(self.tick(dotfiles, [other]), [])
-        git(other, "checkout", "--quiet", "me/thing")
-        self.assertEqual(self.tick(dotfiles, [other]), stuck)
+        self.assertEqual(self.tick(dotfiles, [other])[1], [])
+        git(other, "checkout", "--quiet", "--detach")
+        self.assertEqual(self.tick(dotfiles, [other])[1], stuck)
 
-    def test_offline_says_one_line_and_leaves_the_rest_for_the_next_tick(self):
+    def test_without_orca_this_repository_is_still_pulled(self):
         dotfiles = self.remote.checkout("dotfiles")
-        work = Remote(self.root, "work")
-        other = work.checkout("product")
-        work.push("rules.md", "two\n")
-        url = git(dotfiles, "remote", "get-url", "origin")
-        git(dotfiles, "remote", "set-url", "origin", str(self.root / "gone.git"))
-
-        said = self.tick(dotfiles, [other])
-        self.assertEqual(len(said), 1, said)
-        self.assertTrue(said[0].startswith("dotfiles: cannot fetch: "), said)
-        self.assertEqual(self.tick(dotfiles, [other]), [])
-
-        git(dotfiles, "remote", "set-url", "origin", url)
-        said = self.tick(dotfiles, [other])
-        self.assertEqual(len(said), 1, said)
-        self.assertTrue(said[0].startswith("product: "), said)
-
-
-class InstallTest(GitTest):
-    def tick(self, dotfiles, code=0):
+        merged = self.remote.push("rules.md", "two\n")
         out = io.StringIO()
-        shell = mock.Mock(return_value=mock.Mock(returncode=code))
-        real = subprocess.run
-
-        def run(cmd, **kwargs):
-            return real(cmd, **kwargs) if cmd[0] == "git" else shell(cmd, **kwargs)
-
         with (
             mock.patch.object(fresh, "REPO", dotfiles),
             mock.patch.object(fresh, "STATE", self.root / "state"),
-            mock.patch.object(fresh, "orca_checkouts", return_value=[]),
-            mock.patch.object(fresh.subprocess, "run", run),
+            mock.patch.object(fresh.shutil, "which", return_value="/no/such/orca"),
+            mock.patch.object(fresh.sys, "platform", "darwin"),
+            mock.patch.object(fresh, "install"),
             contextlib.redirect_stdout(out),
         ):
             fresh.main()
-        return shell, [line.split(" ", 3)[3] for line in out.getvalue().splitlines()]
+        self.assertIn(merged[:7], out.getvalue())
 
-    def test_the_first_tick_records_where_the_checkout_is_and_installs_nothing(self):
+    def test_a_tick_that_moves_nothing_installs_nothing(self):
         dotfiles = self.remote.checkout("dotfiles")
         shell, said = self.tick(dotfiles)
         shell.assert_not_called()
         self.assertEqual(said, [])
 
-    def test_a_first_tick_that_pulls_installs_what_it_pulled(self):
-        dotfiles = self.remote.checkout("dotfiles")
-        self.remote.push("rules.md", "two\n")
-        shell, _ = self.tick(dotfiles)
-        shell.assert_called_once()
-
     def test_a_moved_checkout_runs_the_installer_once(self):
         dotfiles = self.remote.checkout("dotfiles")
-        self.tick(dotfiles)
-        merged = self.remote.push("rules.md", "two\n")
+        self.remote.push("rules.md", "two\n")
 
         shell, said = self.tick(dotfiles)
         (cmd,), kwargs = shell.call_args
@@ -242,11 +223,7 @@ class InstallTest(GitTest):
         # Its own session: it outlives this job when it reloads the job.
         self.assertTrue(kwargs["start_new_session"])
         self.assertEqual(
-            said[1:],
-            [
-                f"dotfiles: running install.py for {merged[:7]}",
-                "dotfiles: install.py done",
-            ],
+            said[1:], ["dotfiles: running install.py", "dotfiles: install.py done"]
         )
 
         shell, said = self.tick(dotfiles)
@@ -255,7 +232,6 @@ class InstallTest(GitTest):
 
     def test_a_failed_install_is_said_and_not_retried(self):
         dotfiles = self.remote.checkout("dotfiles")
-        self.tick(dotfiles)
         self.remote.push("rules.md", "two\n")
 
         _, said = self.tick(dotfiles, code=3)
@@ -264,41 +240,6 @@ class InstallTest(GitTest):
         shell, said = self.tick(dotfiles)
         shell.assert_not_called()
         self.assertEqual(said, [])
-
-    def test_a_commit_made_by_hand_runs_the_installer_too(self):
-        dotfiles = self.remote.checkout("dotfiles")
-        self.tick(dotfiles)
-        (dotfiles / "notes.md").write_text("mine\n")
-        git(dotfiles, "add", "notes.md")
-        git(dotfiles, "commit", "--quiet", "-m", "local")
-
-        shell, _ = self.tick(dotfiles)
-        shell.assert_called_once()
-
-
-class OrcaCheckoutsTest(unittest.TestCase):
-    def test_keeps_the_clones_on_this_machine(self):
-        with tempfile.TemporaryDirectory(prefix="dotfiles-fresh-test-") as tmp:
-            here = Path(tmp) / "here"
-            (here / ".git").mkdir(parents=True)
-            folder = Path(tmp) / "folder"
-            folder.mkdir()
-            repos = [{"path": str(here)}, {"path": str(folder)}, {"path": "/srv/far"}]
-            listing = json.dumps({"ok": True, "result": {"repos": repos}})
-            done = mock.Mock(return_value=mock.Mock(stdout=listing))
-            with mock.patch.object(fresh.subprocess, "run", done):
-                self.assertEqual(fresh.orca_checkouts(), [here])
-            self.assertEqual(done.call_args.args[0][1:], ["repo", "list", "--json"])
-
-    def test_no_orca_means_no_extra_checkouts(self):
-        for answer in (
-            mock.Mock(side_effect=FileNotFoundError),
-            mock.Mock(side_effect=subprocess.TimeoutExpired("orca", 30)),
-            mock.Mock(return_value=mock.Mock(stdout="")),
-            mock.Mock(return_value=mock.Mock(stdout='{"ok": false, "error": "x"}')),
-        ):
-            with mock.patch.object(fresh.subprocess, "run", answer):
-                self.assertEqual(fresh.orca_checkouts(), [])
 
 
 if __name__ == "__main__":

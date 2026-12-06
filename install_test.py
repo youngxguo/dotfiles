@@ -925,7 +925,7 @@ class JobInstallTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir:
             home = Path(tmpdir) / "home"
             self.install_jobs(home, "sunos")
-            for job, (source, state, _) in install.JOBS.items():
+            for job, (source, state) in install.JOBS.items():
                 script = home / ".local/bin" / job
                 self.assertEqual(script.resolve(), install.REPO_ROOT / source)
                 self.assertTrue(os.access(script, os.X_OK))
@@ -941,7 +941,7 @@ class JobInstallTest(unittest.TestCase):
             with mock.patch.object(install.subprocess, "run", launchctl_print):
                 commands = self.install_jobs(home, "darwin")
 
-            for job, (_, state, _) in install.JOBS.items():
+            for job, (_, state) in install.JOBS.items():
                 plist = plistlib.loads((agents / f"com.young.{job}.plist").read_bytes())
                 self.assertEqual(plist["Label"], f"com.young.{job}")
                 self.assertEqual(plist["ProgramArguments"][0], sys.executable)
@@ -1030,10 +1030,9 @@ class JobInstallTest(unittest.TestCase):
             )
 
             enables = []
-            for job, (_, _, description) in install.JOBS.items():
+            for job in install.JOBS:
                 service = (units / f"{job}.service").read_text()
                 timer = (units / f"{job}.timer").read_text()
-                self.assertIn(f"Description={description}\n", service)
                 self.assertIn(f"ExecStart={home}/.local/bin/{job}\n", service)
                 self.assertIn(f'Environment="PATH={home}/.local/bin:', service)
                 self.assertIn("OnCalendar=*:0/10\n", timer)
