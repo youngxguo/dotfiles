@@ -138,7 +138,6 @@ end
 
 local arm_diffview_watchers
 
--- Diffview reuses buffers for unchanged paths and won't re-read them on its own.
 local function refresh_diffview()
   if not current_diffview() then
     stop_diffview_watchers()

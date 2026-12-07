@@ -6,13 +6,10 @@
 -- 'breakindent'. The originals are kept so a resize or 'nowrap' can reflow.
 local M = {}
 
--- Same name, so the same namespace codediff renders into.
 local ns = vim.api.nvim_create_namespace("codediff-inline")
--- Neovim keeps at least this much text beside a 'breakindent' indent
--- ('breakindentopt' min:20).
 local BREAKINDENT_MIN_TEXT = 20
 
-local state = {} -- buf -> { marks = { [id] = details }, key = layout key }
+local state = {}
 
 local function text_window(buf)
   local current = vim.api.nvim_get_current_tabpage()
@@ -149,7 +146,6 @@ function M.reflow(buf)
   end
   local win = text_window(buf)
   if not win then
-    -- Nothing shows the buffer here; its window decides when it comes back.
     return
   end
   local opts = layout(win, buf)

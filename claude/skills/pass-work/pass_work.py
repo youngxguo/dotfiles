@@ -30,7 +30,6 @@ OPENING = (
 
 
 def environment(asked: str) -> str:
-    """The paired Orca the person means, by its name or any part only it has."""
     names = [e["name"] for e in orca("environment", "list").get("environments") or []]
     close = [n for n in names if n.lower() == asked.lower()] or [
         n for n in names if asked.lower() in n.lower()
@@ -84,10 +83,7 @@ def publish(branch: str, head: str) -> None:
 
 
 def run_there(to: str, worktree_id: str, title: str, command: str) -> str | None:
-    """Runs `command` in a terminal of that worktree on `to` and returns the commit
-    the worktree is on afterwards, or None when it never answered.
-
-    The terminal stays open and prints the commit itself, read from its screen:
+    """The terminal stays open and prints the commit itself, read from its screen:
     Orca drops a terminal's output once it exits, and its worktree list can lag
     git by more than twenty seconds after a merge."""
     target = ("--environment", to)
@@ -120,7 +116,6 @@ def run_there(to: str, worktree_id: str, title: str, command: str) -> str | None
 
 
 def fetch(branch: str) -> str:
-    """Another session's git can hold a lock for a moment, so a fetch gets three tries."""
     once = f"git fetch origin {shlex.quote(branch)}"
     return f"({once} || (sleep 3; {once}) || (sleep 3; {once}))"
 
@@ -132,7 +127,6 @@ def sync_command(branch: str, has_worktree: bool) -> str:
 
 
 def drop_if_merged(branch: str) -> str:
-    """Deletes a local branch only when the fetched head already holds all of it."""
     ref = shlex.quote(f"refs/heads/{branch}")
     return (
         f"git merge-base --is-ancestor {ref} FETCH_HEAD"
@@ -158,7 +152,6 @@ def destination(to: str, project: str, branch: str) -> tuple[dict, dict | None]:
 def bring(
     to: str, project: str, branch: str, head: str, note: str
 ) -> tuple[dict, bool]:
-    """The worktree on `to` that holds the branch at `head`, and whether it is new."""
     primary, on_branch = destination(to, project, branch)
     target = on_branch or primary
     reached = run_there(
@@ -302,7 +295,6 @@ def main(argv: list[str] | None = None) -> int:
         "--comment",
         f"passed to {to}",
     )
-    # Orca calls a chat a structured session.
     surface = "chat" if outcome["kind"] == "structured" else outcome["kind"]
     if created and surface == "chat":
         close_passed_setup(there["path"], target=("--environment", to))

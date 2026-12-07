@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""Keep Agent sidebar numbers aligned with cmd+1..9 (Herdr's focus_agent).
-
-focus_agent indexes agents in Herdr's raw workspace order, but the sidebar
+"""focus_agent indexes agents in Herdr's raw workspace order, but the sidebar
 draws linked worktrees under their source workspace. A worktree created for
 any workspace other than the last one is therefore shown in one place and
 bound to a key somewhere else. Moving each worktree group back behind its
@@ -55,7 +53,6 @@ def socket_call(method, params):
 
 
 def group_parent(workspace, workspaces):
-    """The workspace the sidebar nests a linked worktree under, if it is open."""
     worktree = workspace.get("worktree") or {}
     if not worktree.get("is_linked_worktree"):
         return None
@@ -69,11 +66,6 @@ def group_parent(workspace, workspaces):
 
 
 def next_regroup(workspaces):
-    """The first move_block that brings a worktree group back behind its parent.
-
-    Returns (children, anchor) or None once every group is contiguous. An anchor
-    of None means the end of the list.
-    """
     ids = [w["workspace_id"] for w in workspaces]
     children = {}
     for workspace in workspaces:
@@ -95,8 +87,6 @@ def next_regroup(workspaces):
 
 def regroup_worktrees():
     workspaces = herdr_json("workspace", "list")["workspaces"]
-    # Each move fixes one group; the bound only guards against a server that
-    # will not take the order we ask for.
     for _ in range(len(workspaces)):
         move = next_regroup(workspaces)
         if move is None:
@@ -109,12 +99,10 @@ def regroup_worktrees():
 
 
 def wanted_numbers(agents, panes):
-    """Map pane id -> number, or None to clear a stale one."""
     wanted = {}
     for index, agent in enumerate(agents, 1):
         if agent.get("pane_id"):
             wanted[agent["pane_id"]] = str(index) if index <= 9 else None
-    # Panes whose agent exited keep the number they last had; clear those too.
     for pane in panes:
         if pane["pane_id"] not in wanted:
             wanted[pane["pane_id"]] = None
@@ -129,9 +117,7 @@ def wanted_numbers(agents, panes):
 
 
 def released_pane():
-    """The pane an agent just left, when this run was triggered by its release.
-
-    Herdr fires the release event a few hundred milliseconds before agent list
+    """Herdr fires the release event a few hundred milliseconds before agent list
     stops listing the agent, and nothing fires once it does, so the event, not
     the listing, says the pane is free.
     """
@@ -168,8 +154,6 @@ def renumber():
 
 
 def locked():
-    """Serialize runs: events arrive in bursts and each run must see the last
-    run's result, or an older listing can overwrite a newer one."""
     state_dir = os.environ.get("HERDR_PLUGIN_STATE_DIR") or tempfile.gettempdir()
     os.makedirs(state_dir, exist_ok=True)
     handle = open(os.path.join(state_dir, "index.lock"), "w")

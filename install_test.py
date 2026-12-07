@@ -12,8 +12,6 @@ import install
 
 
 def setUpModule():
-    # claude_config_dirs() adds CLAUDE_CONFIG_DIR, so a run from a Claude
-    # session would link test files into that real account.
     patcher = mock.patch.dict(os.environ)
     patcher.start()
     os.environ.pop("CLAUDE_CONFIG_DIR", None)
@@ -230,7 +228,6 @@ class PiConfigInstallTest(unittest.TestCase):
                 self.assertEqual(settings["theme"], "dark")
                 self.assertEqual(settings["lastChangelogVersion"], "0.87.1")
 
-                # Earlier installs linked the live file into the repo.
                 target.unlink()
                 target.symlink_to(source)
                 install.install_pi()
@@ -580,7 +577,7 @@ class ClaudeInstallTest(unittest.TestCase):
                 self.assertEqual(install.claude_config_dirs(), [home / ".claude"])
                 for name in (".claude99", ".claude1000", ".claude-backup"):
                     (home / name).mkdir()
-                (home / ".claude101").touch()  # Not a directory.
+                (home / ".claude101").touch()
                 self.assertEqual(
                     set(install.claude_config_dirs()),
                     {home / ".claude", home / ".claude99", home / ".claude1000"},
@@ -898,7 +895,6 @@ class SkillLinksTest(unittest.TestCase):
                 self.assertEqual(
                     (home / config_dir / "skills/tidy").resolve(), shared.resolve()
                 )
-            # Codex and Pi read ~/.agents/skills: the shared tree only.
             self.assertEqual((home / ".agents/skills/tidy").resolve(), shared.resolve())
             self.assertFalse((home / ".agents/skills/rebump").exists())
 
@@ -990,7 +986,6 @@ class JobInstallTest(unittest.TestCase):
             with mock.patch.object(install.subprocess, "run", launchctl):
                 commands = self.install_jobs(home, "darwin")
 
-            # The audit is off on this machine; the other job still loads.
             plist = home / f"Library/LaunchAgents/{fresh}.plist"
             self.assertEqual(commands, [["launchctl", "bootstrap", domain, str(plist)]])
             self.assertEqual(

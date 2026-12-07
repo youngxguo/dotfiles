@@ -47,8 +47,6 @@ return {
     fzf_opts = {
       ["--layout"] = "reverse",
     },
-    -- The telescope profile rebinds ctrl-u to preview-page-up; Ghostty sends
-    -- Cmd-Backspace as ctrl-u.
     keymap = {
       builtin = { ["<C-u>"] = false },
       fzf = { ["ctrl-u"] = "unix-line-discard" },

@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-# install.py links this to ~/.local/bin/setup-audit-kickoff and schedules it at
-# 09:00 and every ten minutes (a launchd agent on macOS, a systemd user timer on
-# Linux). It kicks off one /setup-audit pass per weekday in an Orca worktree of
-# the dotfiles repository (the audit belongs to the machine, not to any
-# project). Orca's Claude command picks the login and the model, and Orca's own
-# setting picks chat or terminal. A tick on a weekend, before 09:00, after
-# today's pass, without Orca or without network exits quietly, so a machine
-# asleep at 09:00 runs the pass at its first real wake. Monday's pass reads the
-# weekend too: the audit's window starts at the previous run.
-#
 # The audit runs on one machine, the one that holds its reports and declined
 # list. Turn it off on any other and install.py leaves it off:
 #   macOS: launchctl disable gui/$(id -u)/com.young.setup-audit-kickoff
@@ -63,8 +53,6 @@ if ((dry_run)); then
   exit 0
 fi
 
-# Stamped before the kickoff: a failed kickoff is logged for a hand run, never
-# retried, so one day never gets two workers.
 touch "$stamp"
 if "$orca" worktree create --repo "path:$repo" --name "$slug" --no-parent --base-branch master --agent claude --prompt "$brief" --json | python3 -c '
 import json, sys

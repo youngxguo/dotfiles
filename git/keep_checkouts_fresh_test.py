@@ -31,9 +31,6 @@ def git(repo, *args):
 
 
 class Remote:
-    """A remote with one commit on main, a clone to push more from, and any
-    number of checkouts that stand in for a machine's main checkout."""
-
     def __init__(self, root, name="origin"):
         self.root = root
         self.bare = root / f"{name}.git"
@@ -114,7 +111,7 @@ class PullTest(GitTest):
         git(checkout, "add", "notes.md")
         git(checkout, "commit", "--quiet", "-m", "local")
         local = git(checkout, "rev-parse", "HEAD")
-        self.assertEqual(fresh.pull(checkout), "")  # ahead only: nothing to pull
+        self.assertEqual(fresh.pull(checkout), "")
 
         self.remote.push("rules.md", "two\n")
         self.assertEqual(
@@ -142,7 +139,6 @@ class PullTest(GitTest):
 
 class TickTest(GitTest):
     def tick(self, dotfiles, others=(), code=0):
-        """One run of the job; returns the installer call and the lines said."""
         out = io.StringIO()
         shell = mock.Mock(return_value=mock.Mock(returncode=code))
         listing = json.dumps({"result": {"repos": [{"path": str(p)} for p in others]}})
@@ -220,7 +216,6 @@ class TickTest(GitTest):
         (cmd,), kwargs = shell.call_args
         self.assertEqual(cmd[1:], ["-lic", 'exec "$0"', str(dotfiles / "install.py")])
         self.assertTrue(os.access(cmd[0], os.X_OK), cmd[0])
-        # Its own session: it outlives this job when it reloads the job.
         self.assertTrue(kwargs["start_new_session"])
         self.assertEqual(
             said[1:], ["dotfiles: running install.py", "dotfiles: install.py done"]

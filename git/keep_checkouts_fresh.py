@@ -1,18 +1,5 @@
 #!/usr/bin/env python3
-"""Fast-forward this machine's main checkouts, so a change merged on the remote
-takes effect here without a hand pull.
-
-install.py links this to ~/.local/bin/keep-checkouts-fresh and runs it every ten
-minutes on every machine. The checkouts are this repository's and the main
-checkout of every repository Orca has registered here, so the list is one the
-person already keeps. A checkout moves only by a fast-forward of the branch it
-is on: where git refuses one (local commits, an edit the incoming change
-touches, a branch with no upstream) the checkout is left exactly as it is, and
-the log says so once.
-
-When this repository's checkout has moved, install.py runs, because a new
-skill, setting or job reaches the machine only through it.
-"""
+"""Fast-forward this machine's main checkouts, and run install.py when this one moved."""
 
 import json
 import os
@@ -25,7 +12,6 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 STATE = Path.home() / ".local/state/keep-checkouts-fresh"
-# A fetch the network never answers must not hold every later tick.
 GIT_TIMEOUT_S = 300
 
 
@@ -73,8 +59,7 @@ def pull(repo):
     """Fast-forward one checkout. Returns what there is to say about it: the
     move, why git refused, or nothing when it was already current."""
     before = head(repo)
-    # --no-rebase so a repository's own pull.rebase cannot turn this into more
-    # than a fast-forward; git refuses the whole pull, touching nothing, otherwise.
+    # With pull.rebase set, git refuses a fast-forward over any uncommitted edit.
     done = git(
         repo,
         "-c",
@@ -93,9 +78,9 @@ def pull(repo):
 def install():
     log = STATE / "install.log"
     say("dotfiles: running install.py")
-    # Through the person's login shell, so install.py finds the tools a hand run
-    # finds (a job's PATH has neither nvm's node nor the shell's own additions).
-    # In its own session, so it outlives this job when it reloads the job.
+    # launchd and systemd start jobs without the login shell's PATH (nvm's node).
+    # launchd kills a job's process group when install.py reloads the job; a
+    # new session survives it.
     with log.open("w") as out:
         code = subprocess.run(
             [
@@ -123,15 +108,11 @@ def main():
         said = json.loads(said_path.read_text())
     except (OSError, ValueError):
         said = {}
-    # The commit install.py last ran for, on disk so that a tick stopped
-    # between its pull and its install leaves the install to the next tick.
-    # The first tick starts from where install.py has just set this job up.
     installed = STATE / "installed"
     if not installed.exists():
         installed.write_text(head(REPO))
     for repo in checkouts():
         line = pull(repo)
-        # One line when a checkout's state changes, not one every tick it stays stuck.
         if line and line != said.get(str(repo)):
             say(f"{repo.name}: {line}")
         said[str(repo)] = line
@@ -140,7 +121,6 @@ def main():
     )
     at = head(REPO)
     if at and at != installed.read_text():
-        # Written before the run: a failed install is logged, not retried.
         installed.write_text(at)
         install()
 

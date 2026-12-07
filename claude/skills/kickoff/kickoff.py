@@ -34,8 +34,7 @@ GRILL = (
 
 
 def orca_command() -> str:
-    """Orca's CLI. A session Orca started names it in ORCA_CLI_COMMAND. On Linux
-    the CLI is `orca-ide`: a bare `orca` there is the GNOME screen reader."""
+    """On Linux the CLI is `orca-ide`: a bare `orca` there is the GNOME screen reader."""
     name = "orca-ide" if sys.platform.startswith("linux") else "orca"
     found = os.environ.get("ORCA_CLI_COMMAND") or shutil.which(name)
     if not found and Path(ORCA_APP_BIN).is_file():
@@ -73,8 +72,6 @@ def orca(*args: str, timeout: int = 60) -> dict:
     )
 
 
-# What Orca prints in a setup terminal when the repository's setup script
-# ends, here with exit status 0.
 SETUP_PASSED = re.compile(r"^__ORCA_SETUP_COMPLETE__:[\w-]+:0\s*$", re.MULTILINE)
 
 
@@ -104,7 +101,6 @@ def close_passed_setup(
                 return
             time.sleep(1)
     except (SystemExit, KeyError):
-        # The worktree and its agent are already running; the tab just stays.
         return
 
 
@@ -130,7 +126,6 @@ def repo_selector(repo: str | None) -> str:
 
 
 def default_branch() -> str:
-    """The branch Orca starts a worktree from when none is named."""
     return git("symbolic-ref", "--short", "refs/remotes/origin/HEAD").removeprefix(
         "origin/"
     )
@@ -184,8 +179,6 @@ def main(argv: list[str] | None = None) -> int:
         + (f"{GRILL}\n\n" if args.grill else "")
         + brief
     )
-    # A stacked worktree keeps Orca's own lineage to the checkout it came from.
-    # Without --surface, the person's Orca setting picks chat or terminal.
     create = ["worktree", "create", "--repo", repo, "--name", slug]
     create += ["--base-branch", args.base] if args.base else ["--no-parent"]
     create += ["--model", args.model] if args.model else []
@@ -198,13 +191,11 @@ def main(argv: list[str] | None = None) -> int:
     if not started:
         raise SystemExit(f"Claude did not start in Orca; the worktree is at {path}")
     if args.base:
-        # Native gh pr create setting, separate from the push/pull upstream.
         subprocess.run(
             ["git", "-C", path, "config", f"branch.{branch}.gh-merge-base", args.base],
             check=True,
         )
 
-    # Orca calls a chat a structured session.
     surface = "chat" if started == "structured" else started
     if surface == "chat":
         close_passed_setup(path)
