@@ -1,11 +1,3 @@
--- render-markdown.nvim draws pipe tables with padded cells and virtual
--- borders. Under 'wrap', neovim breaks the line at the raw-text position,
--- so any table wider than the window renders as scattered borders (see the
--- plugin's doc/limitations.md). There is no wrap-compatible fix, so turn
--- wrap off for a window only when its buffer holds a table that would not
--- fit. Prose-only documents keep wrapping. Octo buffers always wrap and
--- render tables with raw cells instead (see plugins/markdown.lua).
-
 local M = {}
 
 local FILETYPES = { markdown = true }

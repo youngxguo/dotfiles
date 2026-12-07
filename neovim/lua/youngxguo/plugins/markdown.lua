@@ -26,13 +26,6 @@ return {
       local image = require("image")
       image.setup(opts)
 
-      -- Screenshots attached to private-repo PRs live at
-      -- github.com/user-attachments/... and 404 without credentials, while
-      -- image.nvim downloads with a bare `curl`. Fetch GitHub URLs with the
-      -- gh token instead. curl drops the Authorization header when the redirect
-      -- lands on S3, and the header goes in via stdin so it never shows in `ps`.
-      -- github.com's blob/raw file links ignore the token and 404, so those are
-      -- fetched from raw.githubusercontent.com, which honors it.
       local gh_token
       local function github_token()
         if gh_token == nil then
@@ -42,12 +35,6 @@ return {
         return gh_token or nil
       end
 
-      -- Comparison tables put several images on one buffer line, and Octo
-      -- wraps long lines. image.nvim anchors each image at its own column
-      -- with a full-width size cap and its own padding block, so siblings
-      -- overlap, the gap below doubles, and the picture lands on the wrapped
-      -- continuation row. Tile siblings across the line at one shared height,
-      -- reserve padding once, and start below the last wrapped row.
       local row_groups = {}
 
       local function tile_with_row_siblings(img, url, options)
@@ -165,9 +152,6 @@ return {
         end)
       end
 
-      -- ImageMagick's SVG parser fails on common badge images, and image.nvim's
-      -- asynchronous error escapes its per-image pcall. Skip those decorative
-      -- images so one badge cannot prevent bitmap screenshots from rendering.
       local original_from_url = image.from_url
       image.from_url = function(url, options, callback)
         local normalized_url = url:lower()
@@ -189,12 +173,6 @@ return {
         end)
       end
 
-      -- Octo rebuilds a buffer on reload by emptying it and writing the
-      -- content back, which leaves image.nvim's extmarks one row past the
-      -- last line. The next re-render then hands that row to screenpos(),
-      -- which rejects it with E966. Treat a row the buffer no longer has as
-      -- off-screen; the next document render places the image again. This
-      -- mirrors the fix proposed in 3rd/image.nvim#372, so drop it once merged.
       local renderer = require("image/renderer")
       local original_render = renderer.render
       renderer.render = function(img, ...)
@@ -205,9 +183,6 @@ return {
         return original_render(img, ...)
       end
 
-      -- Octo enters its buffer before assigning the `octo` filetype, while
-      -- image.nvim discovers Markdown documents on BufWinEnter. Replay that
-      -- event after Octo has populated the issue/PR body and comments.
       vim.api.nvim_create_autocmd("FileType", {
         group = vim.api.nvim_create_augroup("octo_images", { clear = true }),
         pattern = "octo",

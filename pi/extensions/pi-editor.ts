@@ -10,7 +10,6 @@ import {
   type TUI,
 } from "@earendil-works/pi-tui";
 
-/** Keep the panel background active across the editor's fake-cursor resets. */
 function addBackground(line: string, theme: Theme): string {
   const background = theme.getBgAnsi("userMessageBg");
   const content = line

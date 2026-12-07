@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""focus_agent indexes agents in Herdr's raw workspace order, but the sidebar
-draws linked worktrees under their source workspace. A worktree created for
-any workspace other than the last one is therefore shown in one place and
-bound to a key somewhere else. Moving each worktree group back behind its
-parent makes the raw order match what the sidebar shows, so the numbers below,
-cmd+N and prefix+shift+N all agree.
-"""
 
 import fcntl
 import json
@@ -39,7 +32,6 @@ def herdr_json(*args):
 
 
 def socket_call(method, params):
-    # The CLI has no workspace move command, so this one goes over the socket.
     with socket.socket(socket.AF_UNIX) as conn:
         conn.settimeout(5)
         conn.connect(os.environ["HERDR_SOCKET_PATH"])
@@ -117,10 +109,6 @@ def wanted_numbers(agents, panes):
 
 
 def released_pane():
-    """Herdr fires the release event a few hundred milliseconds before agent list
-    stops listing the agent, and nothing fires once it does, so the event, not
-    the listing, says the pane is free.
-    """
     try:
         data = json.loads(os.environ.get("HERDR_PLUGIN_EVENT_JSON") or "{}")["data"]
     except (KeyError, TypeError, ValueError):

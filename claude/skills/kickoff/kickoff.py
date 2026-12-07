@@ -34,7 +34,6 @@ GRILL = (
 
 
 def orca_command() -> str:
-    """On Linux the CLI is `orca-ide`: a bare `orca` there is the GNOME screen reader."""
     name = "orca-ide" if sys.platform.startswith("linux") else "orca"
     found = os.environ.get("ORCA_CLI_COMMAND") or shutil.which(name)
     if not found and Path(ORCA_APP_BIN).is_file():
@@ -78,13 +77,6 @@ SETUP_PASSED = re.compile(r"^__ORCA_SETUP_COMPLETE__:[\w-]+:0\s*$", re.MULTILINE
 def close_passed_setup(
     path: str, wait: float = 10, target: tuple[str, ...] = ()
 ) -> None:
-    """Close the Setup tab of a new chat worktree once its setup has passed.
-
-    Orca runs a repository's setup script in a terminal tab, and a worktree
-    made through its CLI opens on that tab instead of the chat; the CLI has no
-    option for which tab to open on. A setup that fails, or is still running
-    after `wait` seconds, keeps its tab. `target` names another machine's Orca
-    (`--environment`, its name)."""
     deadline = time.monotonic() + wait
     try:
         while True:
@@ -109,14 +101,11 @@ def slugify(text: str) -> str:
 
 
 def git(*args: str) -> str:
-    """A git answer about the current checkout, or "" when git has none."""
     proc = subprocess.run(["git", *args], capture_output=True, text=True, check=False)
     return proc.stdout.strip() if proc.returncode == 0 else ""
 
 
 def repo_selector(repo: str | None) -> str:
-    """Another repository by the name Orca knows it by; otherwise the current
-    one by its main checkout, the only path of a repository Orca resolves."""
     if repo:
         return f"name:{repo}"
     common = git("rev-parse", "--path-format=absolute", "--git-common-dir")

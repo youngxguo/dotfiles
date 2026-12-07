@@ -55,7 +55,6 @@ assert(rows[3]:match("^    local added"), vim.inspect(rows))
 
 vim.wo.wrap = true
 vim.api.nvim_win_set_width(0, 70)
--- WinResized fires from the main loop, which a script never yields to.
 require("youngxguo.codediff_wrap").reflow(buf)
 rows = screen()
 assert(rows[2] == "    local deleted = 'the old text that is much too long to fit'", vim.inspect(rows))

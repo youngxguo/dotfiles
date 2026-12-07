@@ -14,12 +14,6 @@ return {
           if not lang or not vim.list_contains(available, lang) then
             return
           end
-          -- Start synchronously when the parser is already installed; install()
-          -- resolves on a later tick even then. render-markdown.nvim measures
-          -- table cells on its first pass and caches the result until the buffer
-          -- changes, which an Octo buffer never does, so a highlighter that
-          -- arrives late leaves every cell with inline code padded for its
-          -- backticks.
           if vim.treesitter.language.add(lang) then
             pcall(vim.treesitter.start, ev.buf, lang)
             return

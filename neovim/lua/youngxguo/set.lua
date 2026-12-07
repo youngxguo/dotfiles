@@ -155,8 +155,6 @@ local function schedule_diffview_refresh()
   diffview_refresh_timer:start(diffview_refresh_delay_ms, 0, vim.schedule_wrap(refresh_diffview))
 end
 
--- Linux inotify isn't recursive and a watch goes stale after a rename-replace,
--- so the watch set is rebuilt from scratch instead of watching the whole tree.
 arm_diffview_watchers = function()
   stop_diffview_watchers()
   if not current_diffview() then
@@ -166,7 +164,6 @@ arm_diffview_watchers = function()
     local handle = uv.new_fs_event()
     local ok = pcall(function()
       handle:start(path, {}, function(err)
-        -- fs_event callbacks run in a fast-event context: only touch libuv here.
         if not err then
           schedule_diffview_refresh()
         end

@@ -44,9 +44,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
--- ts_ls needs a real TypeScript install and exits at startup without one, which
--- projects whose deps aren't installed hit. Point it at a private copy:
--- install.py's ensure_typescript_fallback() keeps that copy in place.
 vim.lsp.config('ts_ls', {
   cmd_env = { NODE_OPTIONS = '--max-old-space-size=8192' },
   init_options = {

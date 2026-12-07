@@ -1,6 +1,4 @@
 #!/bin/sh
-# Claude Code fires no Stop hook on an Escape interrupt, so a stamp can linger
-# until the next prompt.
 TIMER_DIR="$HOME/.claude/prompt-timer"
 mkdir -p "$TIMER_DIR"
 
