@@ -129,7 +129,6 @@ class RepoSelectorTest(unittest.TestCase):
 
 class ClosePassedSetupTest(unittest.TestCase):
     def run_close(self, tails, wait=10):
-        """Run against a worktree whose terminals show `tails`; returns the calls."""
         calls = []
 
         def orca(*args, **kwargs):
@@ -181,7 +180,6 @@ class ClosePassedSetupTest(unittest.TestCase):
 
 class MainTest(unittest.TestCase):
     def run_main(self, argv, result=None, default="main", status=RUNNING):
-        """Run main against a fake Orca; returns (create args, stdout, git calls)."""
         calls = []
 
         def orca(*args, **kwargs):
@@ -211,7 +209,6 @@ class MainTest(unittest.TestCase):
         self.assertEqual(self.flag(create, "--repo"), "sel:None")
         self.assertEqual(self.flag(create, "--agent"), "claude")
         self.assertIn("--no-parent", create)
-        # Orca's Claude command picks the login and model, its setting the surface.
         for absent in ("--base-branch", "--model", "--surface", "--branch"):
             self.assertNotIn(absent, create)
         self.assertEqual(git_calls, [])

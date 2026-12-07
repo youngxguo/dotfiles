@@ -44,9 +44,6 @@ function M.yank_git_link()
   end
 end
 
--- codediff renders its inline layout as a single ordinary buffer (extmarks, no
--- 'diff' option and no gitsigns), so neither fallback below reaches it; ask the
--- plugin to move instead whenever the tab holds a codediff session.
 local function nav_codediff_hunk(direction)
   local ok, lifecycle = pcall(require, "codediff.ui.lifecycle")
   if not ok or lifecycle.get_session(vim.api.nvim_get_current_tabpage()) == nil then
@@ -61,8 +58,6 @@ local function nav_codediff_hunk(direction)
   return true
 end
 
--- Diffview, fugitive and Octo diffs are not gitsigns buffers, so fall back to
--- Vim's own diff navigation whenever the window is in diff mode.
 function M.nav_hunk(direction)
   if nav_codediff_hunk(direction) then
     return

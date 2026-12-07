@@ -107,9 +107,6 @@ local function win_width(winid)
   return vim.o.columns
 end
 
--- codediff parks a revision's contents in an unnamed scratch buffer, and reads
--- the other side of a diff through a codediff:// URL, so neither buffer carries
--- a path worth showing. Its session knows which file each side is.
 local function codediff_label(bufnr, winid, name)
   local lifecycle = package.loaded["codediff.ui.lifecycle"]
   if lifecycle then
@@ -251,8 +248,6 @@ local FileBlock = {
     self.modified = vim.bo[self.bufnr].modified
     self.readonly = vim.bo[self.bufnr].readonly or not vim.bo[self.bufnr].modifiable
 
-    -- Off the label, not the buffer name: a codediff buffer has no name, so the
-    -- name would only ever yield the default icon.
     local ext = vim.fn.fnamemodify(self.file_label, ":e")
     if has_devicons then
       self.icon, self.icon_color = devicons.get_icon_color(self.file_label, ext, { default = true })

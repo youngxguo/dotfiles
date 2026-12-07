@@ -1,6 +1,3 @@
-# `make hooks` runs every pre-commit hook (lint, then the python and pi tests)
-# over the whole repo, which is what CI runs. `make check` adds the neovim tests
-# (they need a current neovim with the lazy-installed plugins).
 .PHONY: check hooks test test-python test-pi test-neovim
 
 # git sets these for the hook it runs; left in place, they point the tests'

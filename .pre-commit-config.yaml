@@ -18,8 +18,6 @@ repos:
     hooks:
       - id: shellcheck
         args: [--severity=error]
-  # The tests run on every commit, the same as CI: master takes direct commits,
-  # so this hook is the only gate before a push.
   - repo: local
     hooks:
       - id: test-python

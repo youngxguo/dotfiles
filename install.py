@@ -40,18 +40,13 @@ HERDR_LOCAL_PLUGINS = (
 SETUP_AUDIT_JOB = "setup-audit-kickoff"
 SETUP_AUDIT_LAUNCHD_LABEL = f"com.young.{SETUP_AUDIT_JOB}"
 PI_NPM_PACKAGE = "@earendil-works/pi-coding-agent"
-# Third-party Claude skills, installed with the skills CLI (vercel-labs/skills)
-# into ~/.claude and linked into every other account. `npx skills update -g`
-# updates them in place.
 SKILLS_CLI = "skills@1.7.6"
 CLAUDE_EXTERNAL_SKILLS = {
     "mattpocock/skills": ("grilling", "grill-me", "wait-what", "writing-for-agents"),
-    # pstack, from the tree cursor/plugins generates for Claude Code.
     "https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code": (
         "statechart",
     ),
 }
-# pi's package.json engines field.
 PI_MIN_NODE_VERSION = (22, 19, 0)
 BTOP_LINUX_RELEASES = {
     "aarch64": (
@@ -372,8 +367,6 @@ def link_file(source_path, target_path):
     target = Path(target_path).expanduser()
     target.parent.mkdir(parents=True, exist_ok=True)
 
-    # Also true when a symlinked parent makes the target the source itself
-    # (account skills dirs that point at ~/.claude/skills).
     if target.resolve() == source:
         print(f"link already configured: {target}")
         return
@@ -442,9 +435,6 @@ def managed_links():
         ("gh", REPO_ROOT / "github/gh-dash.yml", HOME / ".config/gh-dash/config.yml")
     )
 
-    # skills/ holds the skills any agent can run, claude/skills the ones that
-    # drive Claude itself. Codex and Pi read ~/.agents/skills; Claude reads
-    # only its own config dirs, so those get both trees.
     shared_skills = repo_skills("skills")
     for skill in shared_skills:
         links.append(("skills", skill, HOME / ".agents/skills" / skill.name))
@@ -701,9 +691,6 @@ def herdr_installed():
 
 
 def lazy_lock_commit(plugin_name):
-    # herdr-splits ships both halves from one repo: the herdr-side actions and
-    # the neovim-side plugin have to speak the same protocol, so pin herdr's copy
-    # to whatever lazy already pinned instead of drifting onto the default branch.
     lockfile = REPO_ROOT / "neovim/lazy-lock.json"
     try:
         pins = json.loads(lockfile.read_text(encoding="utf-8"))
@@ -823,9 +810,6 @@ CLAUDE_GLOBAL_CONFIG = {
 def claude_config_dirs():
     """claude resolves user-level rules, skills and settings.json relative
     to CLAUDE_CONFIG_DIR, so global config has to land in each dir."""
-    # Numbered logins need no registry. Named ~/.claude* logins follow cseat's
-    # discovery convention (a .claude.json inside the directory). Do not create
-    # phantom accounts on a new machine or mistake backup files for accounts.
     default = HOME / ".claude"
     discovered = {
         path
@@ -844,16 +828,12 @@ def claude_config_dirs():
 
 
 def claude_global_config_path(config_dir):
-    """The default account keeps its global state beside ~/.claude, while
-    CLAUDE_CONFIG_DIR accounts keep it inside their config directory."""
     if config_dir == HOME / ".claude":
         return HOME / ".claude.json"
     return config_dir / ".claude.json"
 
 
 def load_json_object(path, label):
-    """Return the JSON object in `path`, {} when it is missing, or None (after
-    explaining why) when it cannot be merged into."""
     if not path.exists():
         return {}
     try:
@@ -933,7 +913,6 @@ def reconcile_json_settings(target, values, *, children=None):
 
 
 def merge_claude_global_config():
-    """Apply durable UI preferences without replacing Claude's account state."""
     for config_dir in claude_config_dirs():
         target = claude_global_config_path(config_dir)
         if target.is_symlink():
@@ -1008,10 +987,6 @@ def cseat_config_path():
 
 
 def point_cseat_at_claude_settings():
-    """Claude Code rewrites a seat's settings.json at runtime (/model, the
-    auto-mode prompt), so the merged keys drift until the next install. cseat
-    passes its settings_template to every launch as --settings, which outranks
-    the seat's file and which claude never writes, so the repo's file wins."""
     target = cseat_config_path()
     if not target.is_file():
         print("skipping cseat settings template: cseat has no config here")
@@ -1041,8 +1016,6 @@ def point_cseat_at_claude_settings():
 
 def install_claude():
     print("applying claude config")
-    # AGENTS.md is a project convention; global Claude instructions must live
-    # under rules/ to load in every project (including older worktrees).
     apply_links(links_for("claude"))
     merge_claude_settings()
     point_cseat_at_claude_settings()
@@ -1083,7 +1056,6 @@ def install_claude_external_skills():
 
 
 def write_if_changed(path, content):
-    """Write `content` (bytes) to `path` and report whether it changed."""
     if path.is_file() and path.read_bytes() == content:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1114,8 +1086,6 @@ def setup_audit_launchd_plist(script):
             "import subprocess, sys; sys.exit(subprocess.run(sys.argv[1:]).returncode)",
             str(script),
         ],
-        # The 09:00 slot runs at the first wake when the Mac sleeps through it;
-        # the ten-minute ticks retry until Orca and the network are up.
         "StartCalendarInterval": {"Hour": 9, "Minute": 0},
         "StartInterval": 600,
         "RunAtLoad": True,
@@ -1150,8 +1120,6 @@ def install_setup_audit_launchd(script):
         ).returncode
         == 0
     )
-    # The audit runs on one of the person's machines. Any other turns it off
-    # with `launchctl disable`, which launchd keeps for that machine alone.
     if launchd_job_disabled(domain, SETUP_AUDIT_LAUNCHD_LABEL):
         if loaded:
             subprocess.run(["launchctl", "bootout", service], stderr=subprocess.DEVNULL)
@@ -1179,8 +1147,6 @@ Type=oneshot
 Environment="PATH={setup_audit_job_path()}"
 ExecStart={script}
 """
-    # Persistent runs a tick missed while the machine was off or asleep at the
-    # next start; the ten-minute ticks retry until Orca and the network are up.
     timer = """[Unit]
 Description=Tick the setup audit kickoff every ten minutes
 
@@ -1199,7 +1165,6 @@ WantedBy=timers.target
 
 def install_setup_audit_systemd(script):
     unit_dir = HOME / ".config/systemd/user"
-    # A timer linked to /dev/null is systemd's mask: the machine's own off switch.
     timer = unit_dir / f"{SETUP_AUDIT_JOB}.timer"
     if timer.is_symlink() and os.path.realpath(timer) == os.devnull:
         print(f"systemd timer {timer.name} is masked here; leaving it off")
@@ -1290,8 +1255,6 @@ def install_pi_cli():
         print(f"skipping pi: node {wanted}+ is required (found {found})")
         return
 
-    # --ignore-scripts is upstream's documented quick start: pi needs no
-    # dependency lifecycle scripts.
     cmd = ["npm", "install", "-g", "--ignore-scripts", PI_NPM_PACKAGE]
     prefix = npm_global_prefix()
     if prefix is not None and not os.access(prefix, os.W_OK):
@@ -1338,7 +1301,6 @@ def install_herdr_integration(target, env=None):
 
 
 def remove_cross_account_claude_herdr_hooks(config_dir):
-    """Keep only the Herdr SessionStart hook installed for this Claude account."""
     settings_path = config_dir / "settings.json"
     try:
         settings = json.loads(settings_path.read_text(encoding="utf-8"))
@@ -1385,10 +1347,6 @@ def remove_cross_account_claude_herdr_hooks(config_dir):
 
 
 def install_claude_herdr_integrations():
-    # Herdr registers its hook in settings.json under the login's own path.
-    # Logins that share one settings.json (cseat links each seat's to
-    # ~/.claude) keep the first login's registration: installing or cleaning
-    # up for a second one would strip it from all of them.
     registered = set()
     for config_dir in claude_config_dirs():
         settings_path = (config_dir / "settings.json").resolve()
@@ -1451,8 +1409,6 @@ def merge_orca_keybindings():
 ORCA_SETTING_DEFAULTS = {
     "defaultTuiAgent": None,
     "nativeChatQueueFollowUps": True,
-    # On: creating a worktree also fast-forwards the local base branch, in the
-    # checkout that has it open too, unless tracked files there have changes.
     "refreshLocalBaseRefOnWorktreeCreate": False,
 }
 
@@ -1499,7 +1455,6 @@ def orca_runtime_endpoint(data_dir):
 
 
 def orca_settings_request(runtime, method, params=None):
-    # Use Orca's local JSONL RPC so the running app owns the profile write.
     endpoint, token = runtime
     request = {
         "id": str(uuid4()),
@@ -1628,7 +1583,6 @@ def merge_orca_settings():
 
 
 def link_pi_claude_synced_skills():
-    """Expose one current Claude synced bundle to Pi without recursive collisions."""
     synced = HOME / ".claude/skills/synced"
     bundles = []
     if synced.is_dir():
@@ -1846,8 +1800,6 @@ def verify_idempotent():
     original_home = HOME
     original_verify = VERIFY_MODE
     original_apt_updated = LINUX_APT_UPDATED
-    # claude_config_dirs() adds CLAUDE_CONFIG_DIR, which points outside the
-    # temporary HOME when this runs from a Claude session.
     original_claude_config_dir = os.environ.pop("CLAUDE_CONFIG_DIR", None)
 
     with tempfile.TemporaryDirectory(prefix="dotfiles-idempotent-") as tmpdir:

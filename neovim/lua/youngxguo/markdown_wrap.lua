@@ -9,14 +9,12 @@
 local M = {}
 
 local FILETYPES = { markdown = true }
-local CELL_PADDING = 1 -- render-markdown pipe_table.padding default
+local CELL_PADDING = 1
 
 local function is_table_row(line)
   return line:match("^%s*|") ~= nil
 end
 
--- Rendered width of a padded table: each column is as wide as its widest
--- cell plus padding on both sides, with one border character per edge.
 local function table_width(rows)
   local widths = {}
   for _, row in ipairs(rows) do

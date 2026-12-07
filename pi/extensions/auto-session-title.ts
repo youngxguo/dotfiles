@@ -61,8 +61,6 @@ const HERDR_SUBSCRIPTION_METADATA_TOKENS = [
 export function herdrRepoToken(
 	repoName: string,
 ): (typeof HERDR_REPO_TOKENS)[number] {
-	// FNV-1a gives every repository a stable palette slot without putting
-	// work-specific repository names in these portable dotfiles.
 	let hash = 2_166_136_261;
 	for (const byte of new TextEncoder().encode(repoName)) {
 		hash = Math.imul(hash ^ byte, 16_777_619) >>> 0;
@@ -71,7 +69,6 @@ export function herdrRepoToken(
 }
 
 export function herdrSubscriptionToken(label: string): string {
-	// Match Claude's statusline: seven reusable colors, plus Codex orange.
 	if (label === "codex") return "subscription_codex";
 	const numbered = /^c([0-9]+)$/.exec(label);
 	let hash = 2_166_136_261;

@@ -1,6 +1,3 @@
--- Run from the repo root: nvim --headless --clean -l neovim/tests/codediff_base.lua
--- (--clean, not -u NONE: the default runtimepath still loads ~/.config/nvim,
--- which is this repo, so -u NONE would test the working tree either way).
 vim.opt.runtimepath:append(vim.fn.getcwd() .. "/neovim")
 local nav = require("youngxguo.codediff_nav")
 local root = vim.fn.tempname()
@@ -20,7 +17,6 @@ local selected
 vim.api.nvim_create_user_command("CodeDiff", function(args)
   selected = args.fargs[1]
 end, { nargs = "*" })
--- Exercise offline/local inference, independent of GitHub authentication.
 local executable = vim.fn.executable
 vim.fn.executable = function(name)
   return name == "gh" and 0 or executable(name)
@@ -61,12 +57,9 @@ local ok, err = pcall(function()
   git("branch", "explicit-parent", parent)
   git("branch", "--set-upstream-to=explicit-parent", "child")
   check(parent, "explicit stack upstream")
-  -- A linked worktree uses the same ancestry rules.
   git("worktree", "add", root .. "/linked", "-b", "linked-child", parent)
   vim.cmd.cd(root .. "/linked")
   check(parent, "linked worktree stacked on parent")
-  -- Kickoff records the parent independently of push/pull tracking. Once that
-  -- parent advances, tip-based inference alone can no longer discover it.
   git("config", "branch.linked-child.gh-merge-base", "explicit-parent")
   git("checkout", "explicit-parent")
   local advanced = commit("parent advances")
@@ -78,9 +71,6 @@ local ok, err = pcall(function()
   git("update-ref", "refs/remotes/origin/explicit-parent", advanced)
   git("branch", "-D", "explicit-parent")
   check(parent, "deleted local parent uses its remote ref")
-  -- A PR's baseRefOid is GitHub's snapshot of the base branch at the PR's
-  -- last sync. The live base ref wins when the branch was rebased past the
-  -- snapshot; the snapshot wins when the local fetch of the base ref is stale.
   vim.cmd.cd(root)
   local old_main = git("rev-parse", "main")
   local new_main = commit("trunk moves on")
@@ -104,7 +94,6 @@ local ok, err = pcall(function()
   check(new_main, "branch rebased past GitHub's base snapshot uses the live base ref")
   git("update-ref", "refs/remotes/origin/main", old_main)
   pr_base_oid = new_main
-  -- Remove reflog evidence so this specifically exercises the snapshot fallback.
   git("reflog", "expire", "--expire=all", "refs/remotes/origin/main")
   check(new_main, "stale local base ref defers to GitHub's newer snapshot")
   pr_base_oid = nil
@@ -129,7 +118,6 @@ local ok, err = pcall(function()
   git("checkout", "pr-child")
   git("config", "branch.pr-child.gh-merge-base", "unrelated")
   check_failure("unrelated explicit base must not compare against its tip")
-  -- Rewriting a recorded parent retains the old boundary via its reflog.
   git("branch", "rewritten-parent", new_main)
   git("config", "branch.pr-child.gh-merge-base", "rewritten-parent")
   git("branch", "-f", "rewritten-parent", "unrelated")

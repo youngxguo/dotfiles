@@ -117,7 +117,6 @@ return {
         auto_refresh = true,
         auto_open_on_cursor = true,
         formatters = {
-          -- Status before the filename, so a narrow sidebar still shows M/A/D.
           file = function(ctx)
             local row = require("codediff.ui.explorer.formatters").file(ctx)
             table.remove(row.right)

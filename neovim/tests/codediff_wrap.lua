@@ -1,5 +1,3 @@
--- Run from the repo root: nvim --headless --clean -l neovim/tests/codediff_wrap.lua
--- Needs codediff.nvim installed by lazy.nvim.
 vim.opt.runtimepath:append(vim.fn.getcwd() .. "/neovim")
 vim.opt.runtimepath:append(vim.fn.stdpath("data") .. "/lazy/codediff.nvim")
 vim.o.columns = 120
@@ -39,8 +37,6 @@ local function screen()
 end
 
 local rows = screen()
--- The deleted line wraps like the added one: at a word boundary, with the
--- continuation indented to the line's indent.
 assert(vim.deep_equal(rows, {
   "top",
   "    local deleted = 'the old text that",
@@ -52,13 +48,11 @@ assert(vim.deep_equal(rows, {
   "~",
 }), vim.inspect(rows))
 
--- 'nowrap' restores the single overflowing deleted line.
 vim.wo.wrap = false
 rows = screen()
 assert(vim.startswith(rows[2], "    local deleted"), vim.inspect(rows))
 assert(rows[3]:match("^    local added"), vim.inspect(rows))
 
--- A wider window reflows to fewer rows.
 vim.wo.wrap = true
 vim.api.nvim_win_set_width(0, 70)
 -- WinResized fires from the main loop, which a script never yields to.
@@ -67,7 +61,6 @@ rows = screen()
 assert(rows[2] == "    local deleted = 'the old text that is much too long to fit'", vim.inspect(rows))
 assert(rows[3] == "    local added = 'the new text that is much too long to fit'", vim.inspect(rows))
 
--- A reflow from a tab that does not show the buffer leaves its rows alone.
 local ns = require("codediff.ui.inline").ns_inline
 local function virt_rows()
   local marks = vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true, type = "virt_lines" })
@@ -81,7 +74,6 @@ require("youngxguo.codediff_wrap").reflow(buf)
 assert(virt_rows() == 2, virt_rows())
 vim.cmd("tabclose")
 
--- Wiping the buffer drops its state.
 vim.cmd("enew")
 vim.api.nvim_buf_delete(buf, { force = true })
 local state

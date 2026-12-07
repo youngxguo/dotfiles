@@ -6,8 +6,6 @@ local function want_horizontal()
   return vim.o.columns >= MIN_COLUMNS_FOR_SIDE_BY_SIDE
 end
 
--- Diffview reads `view.default.layout` once, at open time, so this only affects
--- fresh views.
 local function apply_layout()
   local ok, config = pcall(require, "diffview.config")
   if not ok then

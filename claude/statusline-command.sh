@@ -21,7 +21,7 @@ print("repo_color_%d" % (value % 6 + 1))
 
 herdr_pane_cwd() {
   # A resumed Claude session can restore a nested worktree while the pane's
-  # launch cwd stays fixed. Route against the foreground process when present.
+  # launch cwd stays fixed.
   herdr_bin=${HERDR_BIN_PATH:-herdr}
   "$herdr_bin" pane get "$1" 2>/dev/null | python3 -c '
 import json, sys
@@ -91,7 +91,6 @@ else:
     display = str(m)
 print(display)
 ")
-# effort.level is present only on models that take an effort setting.
 thinking=$(echo "$input" | python3 -c "
 import sys, json
 d = json.load(sys.stdin)
@@ -101,16 +100,11 @@ else:
     print((d.get('effort') or {}).get('level') or '')
 ")
 
-# Which subscription the session is on. Every account runs this one statusline
-# out of ~/.claude, so the account cannot come from where the script lives, and
-# CLAUDE_CONFIG_DIR is unset on the default one; the transcript sits under the
-# config dir actually in use, so it answers for every configured account.
 transcript=$(echo "$input" | python3 -c "import sys,json; print(json.load(sys.stdin).get('transcript_path',''))")
 session_name=$(echo "$input" | python3 -c "import sys,json; print(json.load(sys.stdin).get('session_name',''))")
 # The login email comes from the account's .claude.json: the default account
 # keeps that state file beside ~/.claude, every other account keeps it inside
-# its config dir. It is shown in the pane only; Herdr's sidebar keeps the short
-# account label.
+# its config dir.
 { read -r account; read -r account_email; } <<EOF
 $(TRANSCRIPT="$transcript" python3 -c "
 import json, os, re
@@ -181,9 +175,6 @@ print(color + bar + reset + overflow, end='')
 "
 }
 
-# A fixed palette, not an account allowlist. Numbered subscriptions cycle through
-# seven slots; named ones use FNV-1a. Slot eight is Codex. Keep in sync with Pi's
-# herdrSubscriptionToken; tests compare both implementations.
 account_slot=$(ACCOUNT="$account" python3 -c '
 import os, re
 name = os.environ["ACCOUNT"]
@@ -222,9 +213,6 @@ EOF
   fi
 fi
 
-# Claude Code owns the in-pane PR badge. Look the PR up separately for Herdr's
-# agent sidebar, including resumed sessions and PRs opened outside Claude.
-# --state all keeps the sidebar metadata available once a PR is merged or closed.
 # A branch name can be reused after its PR merges, so a merged or closed PR
 # counts only when its head commit is in this branch's history.
 pr_state="" pr_number="" pr_label=""
@@ -235,12 +223,7 @@ if [ -n "$git_branch" ] && command -v gh >/dev/null 2>&1; then
     mkdir -p "$PR_CACHE_DIR"
     find "$PR_CACHE_DIR" -type f -mtime +7 -delete 2>/dev/null
   fi
-  # The third field consumes URLs written by caches from older versions.
   [ -f "$pr_cache" ] && read -r pr_state pr_number _pr_url < "$pr_cache"
-  # A missing, open or draft PR is the one that changes next, by being opened,
-  # merged or marked ready, so it polls often; a finished PR rarely changes.
-  # Runs come every 10s (refreshInterval), so 15s rechecks every other run, and
-  # the refresh lands on the run after.
   case $pr_state in
     merged | closed) pr_ttl=300 ;;
     *) pr_ttl=15 ;;
@@ -268,11 +251,10 @@ fi
 # herdr has no repo, branch or PR token for agent rows, so they go out as pane
 # metadata. Token colors are fixed in herdr/config.toml, so repositories are
 # assigned deterministic palette tokens and the PR is sent as one token per
-# state. Claude owns the clickable in-pane PR link.
+# state.
 if [ -n "$HERDR_PANE_ID" ]; then
   herdr_bin=${HERDR_BIN_PATH:-herdr}
-  # Claude's shared daemon can leak another session's Herdr pane ID. Never
-  # write across workspaces; the pane's own statusline will refresh its data.
+  # Claude's shared daemon can leak another session's Herdr pane ID.
   route_dir=${repo_root:-${workspace_dir:-$PWD}}
   pane_cwd=$(herdr_pane_cwd "$HERDR_PANE_ID")
   path_is_within "$route_dir" "$pane_cwd" || HERDR_PANE_ID=
@@ -283,8 +265,6 @@ if [ -n "$HERDR_PANE_ID" ]; then
   # to session.json next to the socket.
   herdr_session=${HERDR_SOCKET_PATH:+${HERDR_SOCKET_PATH%/*}/session.json}
   : "${herdr_session:=$HOME/.config/herdr/session.json}"
-  # young.agent-index owns $num centrally so every row changes together when
-  # an agent starts, exits, or moves.
   set --
   if [ -n "$session_name" ]; then
     title_rows=$(HERDR_SESSION_FILE="$herdr_session" SESSION_NAME="$session_name" python3 -c "
@@ -313,8 +293,7 @@ EOF
     done
   fi
   # Opening a task starts a second status-line loop for an unnamed transient
-  # session that inherits this pane ID. An absent name must not clear the parent
-  # title; SessionEnd clears every title row at a real session boundary.
+  # session that inherits this pane ID.
   if [ -n "$git_branch" ]; then
     if [ "$git_dir" = "$git_common_dir" ]; then
       repo_name=${repo_root##*/}

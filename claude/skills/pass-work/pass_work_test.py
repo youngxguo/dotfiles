@@ -38,8 +38,6 @@ def tree(head: str = HEAD, branch: str = BRANCH) -> dict:
 
 
 class Orca:
-    """The other machine: the worktrees it lists and what a create returns."""
-
     def __init__(
         self,
         there: list[dict],
@@ -103,7 +101,6 @@ class PassTest(unittest.TestCase):
     def passing(
         self, orca: Orca, git=None, brief: str = "do it", to: str = "work", push=None
     ) -> str | int:
-        """The exit status, or the refusal the script stopped with."""
         with tempfile.TemporaryDirectory() as tmp:
             brief_file = Path(tmp) / "brief"
             brief_file.write_text(brief)
