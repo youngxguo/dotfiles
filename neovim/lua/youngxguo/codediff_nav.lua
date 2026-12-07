@@ -37,8 +37,6 @@ local function wrap_inline_diff(tabpage)
 
   local win = session.modified_win
   if win and vim.api.nvim_win_is_valid(win) then
-    -- 'wrap' last: codediff_wrap reflows the deleted lines on every option
-    -- change, and only the final layout matters once wrapping is on.
     vim.wo[win].linebreak = true
     vim.wo[win].breakindent = true
     vim.wo[win].wrap = true
@@ -105,7 +103,6 @@ local function activate_existing(revision)
 
   if lifecycle.get_session(current) ~= nil then
     if session_revision(lifecycle, current) == revision then
-      -- The same diff again toggles it closed.
       lifecycle.close(current)
       return true
     end
@@ -256,7 +253,6 @@ local function github_pr_base_ref(dir)
   if snapshot and git_ref_exists(dir, snapshot) then
     return snapshot
   end
-  -- A known PR target must not silently become a different comparison.
   return refs[1], snapshot
 end
 
@@ -279,10 +275,6 @@ local function configured_base_ref(dir)
   local has_local = git_ref_exists(dir, local_ref)
   local has_remote = git_ref_exists(dir, remote_ref)
   if has_local and has_remote then
-    -- The local parent goes stale when nobody pulls the parent workspace.
-    -- After rebasing onto the remote tip, a stale local ref puts the
-    -- merge-base before the rebased-onto commits and drags every one of them
-    -- into the diff. Prefer whichever ref is strictly ahead.
     if is_ancestor(dir, local_ref, remote_ref) and not is_ancestor(dir, remote_ref, local_ref) then
       return remote_ref
     end
@@ -291,8 +283,6 @@ local function configured_base_ref(dir)
   if has_local then
     return local_ref
   end
-  -- Preserve explicit intent when the local parent was deleted; don't silently
-  -- infer a different stack if neither the local nor remote parent exists.
   return remote_ref
 end
 
@@ -315,8 +305,6 @@ local function local_stack_base_ref(dir, trunk)
     end
   end
 
-  -- A branch name on old trunk history is not evidence of a stack parent.
-  -- Without a trunk boundary, prefer the normal fallback over guessing.
   if not trunk then
     return
   end
@@ -382,10 +370,6 @@ local function trunk_ref(dir)
   end
 end
 
--- Selection contract: PR target > recorded gh base > distinct upstream >
--- nearest unmerged first-parent branch tip > trunk. Explicit targets that are
--- unavailable fail closed. Inference is only a convenience for legacy branches;
--- kickoff records intent with branch.<name>.gh-merge-base.
 local function comparison_base(dir)
   local trunk = trunk_ref(dir)
   local pr_base_ref, pr_base_snapshot = github_pr_base_ref(dir)
@@ -400,15 +384,10 @@ local function comparison_base(dir)
   if pr_base_ref or stack_base_ref then
     base_oid = merge_base(dir, base_ref, true)
   end
-  -- Fork-point preserves the old parent boundary after a force-push/rebase.
-  -- Without reflog evidence, use common ancestry, never an unrelated ref tip.
   base_oid = base_oid or merge_base(dir, base_ref, false)
   if not base_oid then
     return nil, "Could not resolve comparison base " .. base_ref .. "; fetch or correct the base branch"
   end
-  -- The snapshot is newer than the local base ref when the fetch is stale,
-  -- and older when the branch was rebased past it. Keep whichever
-  -- merge-base the other one leads to.
   if pr_base_snapshot and git_ref_exists(dir, pr_base_snapshot) then
     local snapshot_oid = merge_base(dir, pr_base_snapshot, false)
     if snapshot_oid and snapshot_oid ~= base_oid and is_ancestor(dir, base_oid, snapshot_oid) then
@@ -427,9 +406,6 @@ function M.open_base_diff()
   command(apply_view_defaults(), base_oid)
 end
 
--- The <leader>gD view for any PR of the repo in cwd, without a checkout.
--- gh-dash's `d` key opens this with quit_on_close, so closing the diff (`q`)
--- exits Neovim straight back to the dashboard.
 function M.open_pr(number, opts)
   if opts and opts.quit_on_close then
     vim.api.nvim_create_autocmd("User", {

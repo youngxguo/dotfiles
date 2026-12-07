@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Print every session in the audit window with the person's prompts.
-
-Reads cseat's history database and each session's Claude Code transcript.
-Read-only. Usage: sessions.py [--since 2026-11-02T09:00]
-"""
-
 import argparse
 import datetime as dt
 import json
@@ -16,12 +10,10 @@ from pathlib import Path
 STATE = Path("~/.local/state").expanduser()
 HISTORY = STATE / "cseat/history.sqlite3"
 RUNS = STATE / "setup-audit/runs"
-# Sessions that tools start: temp dirs, scratchpads, eval judges and run output.
 SUBSESSION = re.compile(
     r"^/(private/)?(tmp|var/folders)/|scratchpad|eval-judge|-judge-|test_output|runlogs|batches"
 )
 MODEL_SWITCH = re.compile(r"Set model to\W*([\w .-]+?)\W* and saved")
-# A transcript quiet for longer than this counts as idle until its next record.
 IDLE_GAP = 30 * 60
 
 
@@ -47,10 +39,7 @@ def local(seconds):
     return dt.datetime.fromtimestamp(seconds).strftime("%m-%d %H:%M")
 
 
-# Orca sends this itself after an app restart; nobody typed it.
 ORCA_RESTART = "Orca restarted. Resume the original unfinished user task"
-# Orca's orchestration writes these two into a chat: the brief that starts a
-# dispatched worker, and mail from another agent (one prompt can carry several).
 DISPATCH = (
     "You are working inside Orca, a multi-agent IDE. You are a dispatched worker."
 )
@@ -58,8 +47,7 @@ MAIL = re.compile(r"^─+ From: .* \((\w+)\) ─+\nSubject: (.*)$", re.M)
 
 
 def prompt_text(record):
-    """A user record's prompt, or None for a record that carries none. A
-    terminal session writes a prompt as a string. Orca chat, and a terminal
+    """A terminal session writes a prompt as a string. Orca chat, and a terminal
     prompt with an attachment, write a list of blocks; so do tool results and
     the interrupt notice, which have no promptSource."""
     content = (record.get("message") or {}).get("content")
@@ -75,8 +63,6 @@ def prompt_text(record):
 
 
 def classify(text):
-    """(kind, text) for a prompt. A dispatch's text is its task on one line,
-    and mail's is each message's type and subject."""
     body = text.strip()
     if body.startswith("<command-name>"):
         name = re.search(r"<command-name>(.*?)</command-name>", body, re.S)
@@ -87,7 +73,6 @@ def classify(text):
         )
     if body.startswith("This session is being continued"):
         return "compaction", ""
-    # A brief typed into a terminal arrives as a paste; Orca sends it bare.
     inner = re.sub(r"^<pasted_content[^>]*>\s*", "", body)
     if inner.startswith("This branch starts from"):
         return "kickoff", inner
@@ -144,7 +129,6 @@ def read_transcript(path, since):
 
 
 def active_spans(stamps):
-    """(start, end) stretches of a transcript's records, split at idle gaps."""
     spans = []
     for stamp in sorted(stamps):
         if spans and stamp - spans[-1][1] <= IDLE_GAP:
@@ -155,7 +139,6 @@ def active_spans(stamps):
 
 
 def peak_concurrency(spans):
-    """(when, how many) at the moment the most transcripts were active at once."""
     events = sorted([(a, 1) for a, _ in spans] + [(b, -1) for _, b in spans])
     live, best = 0, (None, 0)
     for when, step in events:
@@ -192,7 +175,6 @@ def main():
         (since,),
     ).fetchall()
 
-    # One transcript can back several session rows (a handoff between seats).
     sessions = defaultdict(list)
     skipped, missing = 0, []
     for row in rows:

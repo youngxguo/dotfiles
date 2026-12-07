@@ -12,7 +12,6 @@ end
 
 vim.opt.rtp:prepend(lazypath)
 
--- Initialize vim.lsp.config['*'] before plugins load (blink.cmp v1.x reads it)
 if vim.lsp.config then
   vim.lsp.config("*", {})
 end

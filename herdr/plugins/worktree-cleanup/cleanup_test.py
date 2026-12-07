@@ -14,7 +14,6 @@ import cleanup  # noqa: E402
 
 
 def sleeper(cwd, ignore_term=False):
-    """Start a detached sleep in cwd, reparented to pid 1 like a real dev stack."""
     script = "sleep 300 >/dev/null 2>&1 & echo $!"
     if ignore_term:
         script = 'trap "" TERM; ' + script

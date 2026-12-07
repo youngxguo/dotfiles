@@ -14,8 +14,6 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 def setUpModule():
-    # The script falls back to CLAUDE_CONFIG_DIR when a transcript path names
-    # no account, so a run from a numbered Claude login would report that login.
     patcher = mock.patch.dict(os.environ)
     patcher.start()
     os.environ.pop("CLAUDE_CONFIG_DIR", None)
@@ -46,8 +44,6 @@ class StatuslineTest(unittest.TestCase):
 
     @staticmethod
     def wait_for_report(path, expected=3):
-        # The fake herdr creates each report before it finishes writing it, so
-        # an empty file is a report still in flight.
         for _ in range(500):
             reports = sorted(path.parent.glob(f"{path.name}.*"))
             contents = [report.read_text(encoding="utf-8") for report in reports]

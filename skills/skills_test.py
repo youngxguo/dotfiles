@@ -1,5 +1,3 @@
-"""Every skill directory ships a SKILL.md whose frontmatter names it."""
-
 import re
 import unittest
 from pathlib import Path

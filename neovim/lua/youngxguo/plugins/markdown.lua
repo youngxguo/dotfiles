@@ -1,7 +1,6 @@
 return {
   {
     "3rd/image.nvim",
-    -- Only Octo PR/issue buffers render images; plain Markdown stays text.
     ft = "octo",
     opts = {
       backend = "kitty",
@@ -114,7 +113,6 @@ return {
           return original_render(self)
         end
 
-        -- A later sibling can lower the shared height; bring the others down to it.
         for _, sibling in pairs(group.images) do
           if sibling ~= img and sibling.is_rendered then
             pcall(sibling.render, sibling)
@@ -122,7 +120,6 @@ return {
         end
       end
 
-      -- The URL to fetch with the gh token, or nil when `url` is not GitHub's.
       local function github_fetch_url(url, host)
         if host == "raw.githubusercontent.com" then
           return url
@@ -229,7 +226,6 @@ return {
     "MeanderingProgrammer/render-markdown.nvim",
     ft = { "markdown", "octo" },
     init = function()
-      -- Octo PR/issue bodies use Markdown under a custom filetype.
       vim.treesitter.language.register("markdown", "octo")
     end,
     dependencies = {
@@ -240,9 +236,6 @@ return {
       file_types = { "markdown", "octo" },
       overrides = {
         filetype = {
-          -- Octo keeps 'wrap' on, and padded cells scatter once a wrapped
-          -- table row breaks. Raw cells only swap the pipes, so a wide table
-          -- wraps like its source text.
           octo = { pipe_table = { cell = "raw" } },
         },
       },
