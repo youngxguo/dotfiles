@@ -76,7 +76,7 @@ def install():
             [
                 pwd.getpwuid(os.getuid()).pw_shell,
                 "-lic",
-                'exec "$0"',
+                'exec python3 "$0"',
                 str(REPO / "install.py"),
             ],
             stdout=out,

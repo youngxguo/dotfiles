@@ -214,7 +214,9 @@ class TickTest(GitTest):
 
         shell, said = self.tick(dotfiles)
         (cmd,), kwargs = shell.call_args
-        self.assertEqual(cmd[1:], ["-lic", 'exec "$0"', str(dotfiles / "install.py")])
+        self.assertEqual(
+            cmd[1:], ["-lic", 'exec python3 "$0"', str(dotfiles / "install.py")]
+        )
         self.assertTrue(os.access(cmd[0], os.X_OK), cmd[0])
         self.assertTrue(kwargs["start_new_session"])
         self.assertEqual(
@@ -246,6 +248,28 @@ class TickTest(GitTest):
         shell, said = self.tick(dotfiles, [other])
         shell.assert_called_once()
         self.assertEqual(said[-1], "dotfiles: install.py done")
+
+    def test_the_installer_runs_without_being_executable(self):
+        dotfiles = self.remote.checkout("dotfiles")
+        ran = self.root / "ran"
+        script = dotfiles / "install.py"
+        script.write_text(f"import sys\nopen({str(ran)!r}, 'w').write(sys.argv[0])\n")
+        self.assertFalse(os.access(script, os.X_OK))
+        state = self.root / "state"
+        state.mkdir()
+        out = io.StringIO()
+        with (
+            mock.patch.object(fresh, "REPO", dotfiles),
+            mock.patch.object(fresh, "STATE", state),
+            mock.patch.object(
+                fresh.pwd, "getpwuid", return_value=mock.Mock(pw_shell="/bin/sh")
+            ),
+            contextlib.redirect_stdout(out),
+        ):
+            fresh.install()
+
+        self.assertIn("install.py done", out.getvalue())
+        self.assertEqual(ran.read_text(), str(script))
 
     def test_a_failed_install_is_said_and_not_retried(self):
         dotfiles = self.remote.checkout("dotfiles")
