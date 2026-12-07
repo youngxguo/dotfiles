@@ -123,7 +123,12 @@ def main():
         said = json.loads(said_path.read_text())
     except (OSError, ValueError):
         said = {}
-    installed = head(REPO)
+    # The commit install.py last ran for, on disk so that a tick stopped
+    # between its pull and its install leaves the install to the next tick.
+    # The first tick starts from where install.py has just set this job up.
+    installed = STATE / "installed"
+    if not installed.exists():
+        installed.write_text(head(REPO))
     for repo in checkouts():
         line = pull(repo)
         # One line when a checkout's state changes, not one every tick it stays stuck.
@@ -133,7 +138,10 @@ def main():
     said_path.write_text(
         json.dumps({k: v for k, v in said.items() if v}, indent=2) + "\n"
     )
-    if head(REPO) != installed:
+    at = head(REPO)
+    if at and at != installed.read_text():
+        # Written before the run: a failed install is logged, not retried.
+        installed.write_text(at)
         install()
 
 

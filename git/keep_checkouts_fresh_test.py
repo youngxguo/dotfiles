@@ -230,6 +230,28 @@ class TickTest(GitTest):
         shell.assert_not_called()
         self.assertEqual(said, [])
 
+    def test_a_tick_stopped_after_its_pull_leaves_the_install_to_the_next(self):
+        dotfiles = self.remote.checkout("dotfiles")
+        other = Remote(self.root, "work").checkout("product")
+        self.tick(dotfiles, [other])
+        self.remote.push("rules.md", "two\n")
+        pull = fresh.pull
+
+        def stopped_at_the_next_checkout(repo):
+            if repo != dotfiles:
+                raise KeyboardInterrupt
+            return pull(repo)
+
+        with (
+            mock.patch.object(fresh, "pull", stopped_at_the_next_checkout),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            self.tick(dotfiles, [other])
+
+        shell, said = self.tick(dotfiles, [other])
+        shell.assert_called_once()
+        self.assertEqual(said[-1], "dotfiles: install.py done")
+
     def test_a_failed_install_is_said_and_not_retried(self):
         dotfiles = self.remote.checkout("dotfiles")
         self.remote.push("rules.md", "two\n")
