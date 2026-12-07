@@ -44,9 +44,6 @@ local function wrap_inline_diff(tabpage)
   end
 end
 
--- CodeDiff forces nowrap whenever it renders or enters a diff pane. That is
--- required by side-by-side scroll synchronization, but inline has only one
--- pane. Wait for asynchronous file rendering, then restore normal wrapping.
 local function wrap_after_inline_render(tabpage, previous_result, attempts)
   attempts = attempts or 0
   local session = codediff_session(tabpage)
@@ -82,8 +79,6 @@ local function find_codediff_tab()
   return nil
 end
 
--- A plain working-tree session also records an `original_revision` (`:0` or
--- HEAD), so the panel is authoritative when it exists.
 local function session_revision(lifecycle, tabpage)
   local panel = lifecycle.get_panel_view(tabpage)
   if panel then
@@ -241,9 +236,6 @@ local function github_pr_base_ref(dir)
   end
   table.insert(refs, "refs/heads/" .. pr.baseRefName)
 
-  -- baseRefOid is GitHub's snapshot of the base branch at the PR's last sync,
-  -- not its live tip. The base ref is the answer; the snapshot only corrects
-  -- a stale local fetch (see open_base_diff).
   local snapshot = type(pr.baseRefOid) == "string" and pr.baseRefOid ~= "" and pr.baseRefOid or nil
   for _, ref in ipairs(refs) do
     if git_ref_exists(dir, ref) then

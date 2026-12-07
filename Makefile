@@ -1,7 +1,5 @@
 .PHONY: check hooks test test-python test-pi test-neovim
 
-# git sets these for the hook it runs; left in place, they point the tests'
-# own git calls in temp repos at this repo's index.
 unexport GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE
 
 check: hooks test-neovim

@@ -44,7 +44,6 @@ export function summarizePullRequestChecks(checks: unknown): PullRequestChecksSt
 	return hasPending ? "pending" : "success";
 }
 
-/** Returns undefined on lookup failure and null when a resolved pull request is not open. */
 export async function findOpenPullRequest(
 	pi: ExtensionAPI,
 	cwd: string,

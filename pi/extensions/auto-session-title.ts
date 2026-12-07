@@ -202,8 +202,6 @@ export default function (pi: ExtensionAPI) {
 	let titleRequest: AbortController | undefined;
 	let terminalTitleRefresh: ReturnType<typeof setTimeout> | undefined;
 	let generation = 0;
-	// Herdr accepts u64 sequences. Epoch nanoseconds represented as a bigint stay
-	// monotonic across extension reloads without losing precision in JavaScript.
 	let herdrMetadataSeq = BigInt(Date.now()) * 1_000_000n;
 
 	async function reportHerdrMetadata(
@@ -317,8 +315,6 @@ export default function (pi: ExtensionAPI) {
 						: pullRequest?.state?.toLowerCase() === "merged"
 							? "merged"
 							: "closed";
-				// A branch name can be reused after its PR merges, so a merged or
-				// closed PR counts only when its head commit is in this branch's history.
 				const belongsToBranch =
 					state === "open" ||
 					state === "draft" ||

@@ -1,14 +1,8 @@
 #!/usr/bin/env bash
-# The audit runs on one machine, the one that holds its reports and declined
-# list. Turn it off on any other and install.py leaves it off:
-#   macOS: launchctl disable gui/$(id -u)/com.young.setup-audit-kickoff
-#   Linux: systemctl --user disable --now setup-audit-kickoff.timer &&
-#          ln -sf /dev/null ~/.config/systemd/user/setup-audit-kickoff.timer
 set -uo pipefail
 
 script=$(realpath "$0")
 repo=$(git -C "$(dirname "$script")" rev-parse --show-toplevel) || { echo "== $(date '+%F %T') cannot find the dotfiles repo from $script"; exit 1; }
-# On Linux the CLI is orca-ide: a bare orca there is the GNOME screen reader.
 if [[ $(uname) == Linux ]]; then
   orca=$(command -v orca-ide || echo orca-ide)
 else

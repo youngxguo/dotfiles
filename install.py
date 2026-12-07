@@ -388,9 +388,6 @@ def link_file(source_path, target_path):
 
 
 def herdr_auto_title_config_path():
-    """herdr-auto-title resolves its config dir with Go's os.UserConfigDir:
-    Application Support on macOS, ~/.config elsewhere. It is not the plugin
-    config dir `herdr plugin list` prints."""
     if sys.platform == "darwin":
         base = HOME / "Library/Application Support"
     else:
@@ -766,8 +763,6 @@ def install_herdr():
     apply_links(links_for("herdr"))
 
     if not VERIFY_MODE:
-        # herdr compiles auto-title from source when it installs it, so go has
-        # to be there first.
         install_package("go")
         print("installing herdr plugins")
         install_herdr_plugins()
@@ -801,15 +796,11 @@ CLAUDE_SETTINGS_KEYS = (
 )
 CLAUDE_GLOBAL_CONFIG = {
     "lspRecommendationDisabled": True,
-    # Fullscreen TUI auto-opens the /diff panel on terminals >= 144 columns
-    # unless this is explicitly false.
     "diffSidebarOpen": False,
 }
 
 
 def claude_config_dirs():
-    """claude resolves user-level rules, skills and settings.json relative
-    to CLAUDE_CONFIG_DIR, so global config has to land in each dir."""
     default = HOME / ".claude"
     discovered = {
         path
@@ -997,8 +988,6 @@ def point_cseat_at_claude_settings():
     )
     line = f"settings_template = {json.dumps(value)}"
     text = target.read_text(encoding="utf-8")
-    # Top-level keys must precede the first [table]; one under a table is
-    # another key's setting.
     match = re.search(r"^\s*\[", text, re.MULTILINE)
     split = match.start() if match else len(text)
     preamble, tables = text[:split], text[split:]
@@ -1021,7 +1010,6 @@ def install_claude():
     point_cseat_at_claude_settings()
     merge_claude_global_config()
     install_claude_herdr_skill()
-    # statechart gets TLC, Java and Lean from mise on its first run.
     install_homebrew_only_package("mise")
     if not VERIFY_MODE:
         install_claude_external_skills()
@@ -1036,8 +1024,6 @@ def install_claude_external_skills():
             if not ensure_npm():
                 print(f"skipping {source} skills: npm is not available")
                 continue
-            # Unset CLAUDE_CONFIG_DIR so the CLI writes to ~/.claude, not to
-            # whichever account runs this.
             env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
             env["DO_NOT_TRACK"] = "1"
             skill_args = [arg for name in missing for arg in ("-s", name)]
@@ -1064,7 +1050,6 @@ def write_if_changed(path, content):
 
 
 def job_path():
-    """launchd and systemd start jobs with none of the shell setup."""
     entries = [str(HOME / ".local/bin")]
     prefix = brew_prefix()
     if prefix:
@@ -1078,9 +1063,6 @@ def launchd_plist(job):
     log = str(HOME / ".local/state" / state / "launchd.log")
     return {
         "Label": f"com.young.{job}",
-        # macOS grants ~/Documents, where the repo lives, per binary and denies
-        # it to a launchd-run shell, so the job starts through python, which
-        # holds that grant (Settings > Privacy > Files and Folders).
         "ProgramArguments": [
             sys.executable,
             "-c",
@@ -1224,7 +1206,6 @@ def pi_installed():
 def ensure_npm():
     if not command_exists("npm"):
         install_package("node")
-        # debian and friends ship npm separately from the nodejs package.
         if not command_exists("npm") and sys.platform.startswith("linux"):
             install_package("npm")
     return command_exists("npm")
@@ -1357,9 +1338,6 @@ def install_pi_herdr_integration():
 
 
 def merge_pi_settings():
-    """Pi rewrites settings.json with runtime state such as the last seen
-    changelog version, so the repo's keys are merged into the live file
-    instead of linking it into the repo."""
     source = REPO_ROOT / "pi/settings.json"
     target = HOME / ".pi/agent/settings.json"
     template = load_json_object(source, "pi settings")
@@ -1383,7 +1361,6 @@ def merge_orca_keybindings():
         print("skipping Orca keybindings merge: repo keybindings must be a JSON object")
         return
 
-    # Orca also accepts flat files and ignores root bindings once a section exists.
     live = load_json_object(target, "Orca keybindings")
     if live is None:
         return
@@ -1632,9 +1609,6 @@ def neovim_lua_command(lua):
 
 
 def neovim_plugin_commands(update=False):
-    """lazy.sync() is clean + install + update and rewrites lazy-lock.json.
-    lazy.install() clones missing plugins at their locked commits; lazy.restore()
-    resets only already-installed ones to the lock, so both are needed."""
     if update:
         print("updating neovim plugins (this rewrites lazy-lock.json)")
         plugins = [neovim_lua_command("require('lazy').sync({wait = true})")]
@@ -1650,15 +1624,11 @@ def neovim_plugin_commands(update=False):
 
 
 def neovim_parser_command():
-    """Parsers are not covered by lazy-lock.json: nvim-treesitter pins a
-    revision per parser. `-l` skips the user config unless -u names it."""
     config = HOME / ".config/nvim"
     return ["nvim", "-u", str(config / "init.lua"), "-l", str(config / "parsers.lua")]
 
 
 def ensure_typescript_fallback():
-    """typescript-language-server exits during `initialize` without a real
-    typescript install, taking the LSP client down with it."""
     target = HOME / ".local/share/nvim/ts-fallback"
     if (target / "node_modules/typescript/lib/tsserver.js").exists():
         print("neovim typescript fallback already installed")
@@ -1711,9 +1681,6 @@ def install_neovim():
     pinned = lock.read_bytes()
     for command in neovim_plugin_commands(update=UPDATE_PLUGINS):
         run(command)
-        # lazy ends every operation by rewriting the lock from what this machine
-        # has checked out. Unless this is an update the repo's lock goes back,
-        # so lazy.restore reads the commits a pull brought in.
         if not UPDATE_PLUGINS:
             lock.write_bytes(pinned)
     if command_exists("tree-sitter"):

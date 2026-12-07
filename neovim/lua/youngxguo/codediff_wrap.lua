@@ -1,9 +1,3 @@
--- CodeDiff's inline view draws deleted lines as virt_lines, and Neovim cannot
--- wrap virtual lines (codediff.nvim#50). In a wrapped window the added lines
--- wrap while the deleted ones run off the edge. Split each long deleted line
--- into rows that break like the window's real lines: after a 'breakat'
--- character under 'linebreak', with the line's indent repeated under
--- 'breakindent'. The originals are kept so a resize or 'nowrap' can reflow.
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("codediff-inline")
@@ -20,8 +14,6 @@ local function text_window(buf)
   end
 end
 
--- codediff ends every deleted line with a run of spaces in the line's
--- background group, which stands in for hl_eol.
 local function split_padding(chunks)
   local last = chunks[#chunks]
   if #chunks > 1 and last[1]:match("^ +$") then
