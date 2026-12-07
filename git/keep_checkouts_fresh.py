@@ -51,7 +51,7 @@ def checkouts():
         ).stdout
         orcas = [repo["path"] for repo in json.loads(listing)["result"]["repos"]]
     except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
-        orcas = []  # Orca is not installed or not running; the next tick asks again
+        orcas = []
     return list(dict.fromkeys(Path(path).resolve() for path in [REPO, *orcas]))
 
 
