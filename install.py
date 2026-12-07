@@ -1172,7 +1172,7 @@ def install_setup_audit_launchd(script):
 
 def setup_audit_systemd_units(script):
     service = f"""[Unit]
-Description=Kick off the daily setup audit
+Description=Kick off the weekday setup audit
 
 [Service]
 Type=oneshot

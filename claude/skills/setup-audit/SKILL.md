@@ -1,6 +1,6 @@
 ---
 name: setup-audit
-description: "Daily read-only audit of the person's actual work (their prompts across every session, the PRs and commits it produced, how they drove Orca and Herdr) and of the setup it runs through (Claude seats, Orca, Herdr, GitHub, Slack, Linear, cloud routines, launchd jobs, dotfiles, the laptop), ending in a ranked list of improvements. Triggers: 'audit my setup', 'what is wrong with my setup', '/setup-audit'."
+description: "Weekday read-only audit of the person's actual work (their prompts across every session, the PRs and commits it produced, how they drove Orca and Herdr) and of the setup it runs through (Claude seats, Orca, Herdr, GitHub, Slack, Linear, cloud routines, launchd jobs, dotfiles, the laptop), ending in a ranked list of improvements. Triggers: 'audit my setup', 'what is wrong with my setup', '/setup-audit'."
 ---
 
 # Setup Audit
@@ -61,7 +61,7 @@ not a sample.
 
 Not every `typed` prompt is the person's. A job, a dispatcher session or devbot
 starting a worker through Orca, or typing into a pane through Herdr, leaves
-the same record as the person's own prompt; those read like a brief ("Daily
+the same record as the person's own prompt; those read like a brief ("Weekday
 setup audit, started by…", "Young says go…", "Reply with the single word…"),
 so count them apart. Name the sessions whose transcript is gone.
 
