@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # install.py links this to ~/.local/bin/setup-audit-kickoff and schedules it at
 # 09:00 and every ten minutes (a launchd agent on macOS, a systemd user timer on
-# Linux). It kicks off one /setup-audit pass per day in an Orca worktree of the
-# dotfiles repository (the audit belongs to the machine, not to any project).
-# Orca's Claude command picks the login and the model, and Orca's own setting
-# picks chat or terminal. A tick before 09:00, after today's pass, without
-# Orca or without network exits quietly, so a machine asleep at 09:00 runs the
-# pass at its first real wake.
+# Linux). It kicks off one /setup-audit pass per weekday in an Orca worktree of
+# the dotfiles repository (the audit belongs to the machine, not to any
+# project). Orca's Claude command picks the login and the model, and Orca's own
+# setting picks chat or terminal. A tick on a weekend, before 09:00, after
+# today's pass, without Orca or without network exits quietly, so a machine
+# asleep at 09:00 runs the pass at its first real wake. Monday's pass reads the
+# weekend too: the audit's window starts at the previous run.
 #
 # The audit runs on one machine, the one that holds its reports and declined
 # list. Turn it off on any other and install.py leaves it off:
@@ -34,6 +35,7 @@ dry_run=0
 
 ((dry_run)) || {
   [[ -e $stamp ]] && exit 0
+  (($(date +%u) <= 5)) || exit 0
   ((10#$(date +%H) >= due_hour)) || exit 0
 }
 
@@ -52,7 +54,7 @@ nc -z -w 3 github.com 443 >/dev/null 2>&1 || { note_once net "no network yet; wa
 echo "== $(date '+%F %T') start"
 
 slug="setup-audit-$(date +%m%d)"
-brief="Daily setup audit, started by the setup-audit job on this machine (due 9am, runs at the first wake after that).
+brief="Weekday setup audit, started by the setup-audit job on this machine (due 9am, runs at the first wake after that).
 
 Run /setup-audit: read every surface the skill lists, change nothing anywhere (no commit on this branch either), and end with the ranked report the skill describes, written to its reports directory and printed in full. Do not close this worktree; the report is read here."
 
