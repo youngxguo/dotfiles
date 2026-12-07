@@ -899,8 +899,8 @@ class SkillLinksTest(unittest.TestCase):
             self.assertFalse((home / ".agents/skills/rebump").exists())
 
 
-class SetupAuditJobInstallTest(unittest.TestCase):
-    def install_job(self, home, platform, **patches):
+class JobInstallTest(unittest.TestCase):
+    def install_jobs(self, home, platform, **patches):
         with (
             mock.patch.object(install, "HOME", home),
             mock.patch.object(install, "VERIFY_MODE", False),
@@ -911,118 +911,147 @@ class SetupAuditJobInstallTest(unittest.TestCase):
         ):
             for name, value in patches.items():
                 stack.enter_context(mock.patch.object(install, name, value))
-            install.install_setup_audit_job()
+            install.install_jobs()
         return [call.args[0] for call in run_mock.mock_calls]
 
-    def test_macos_loads_a_launchd_agent_once(self):
-        with tempfile.TemporaryDirectory(prefix="dotfiles-audit-test-") as tmpdir:
+    def test_every_job_links_an_executable_script(self):
+        self.assertEqual(
+            list(install.JOBS), ["setup-audit-kickoff", "keep-checkouts-fresh"]
+        )
+        with tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir:
             home = Path(tmpdir) / "home"
-            script = home / ".local/bin/setup-audit-kickoff"
-            plist = home / "Library/LaunchAgents/com.young.setup-audit-kickoff.plist"
+            self.install_jobs(home, "sunos")
+            for job, (source, state) in install.JOBS.items():
+                script = home / ".local/bin" / job
+                self.assertEqual(script.resolve(), install.REPO_ROOT / source)
+                self.assertTrue(os.access(script, os.X_OK))
+                self.assertTrue((home / ".local/state" / state).is_dir())
+
+    def test_macos_loads_each_launchd_agent_once(self):
+        with tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir:
+            home = Path(tmpdir) / "home"
+            agents = home / "Library/LaunchAgents"
             launchctl_print = mock.Mock(
                 return_value=mock.Mock(returncode=113, stdout="")
             )
             with mock.patch.object(install.subprocess, "run", launchctl_print):
-                commands = self.install_job(home, "darwin")
+                commands = self.install_jobs(home, "darwin")
 
-            self.assertEqual(
-                script.resolve(),
-                install.REPO_ROOT / "claude/skills/setup-audit/setup-audit-kickoff",
-            )
-            self.assertTrue(os.access(script, os.X_OK))
-            job = plistlib.loads(plist.read_bytes())
-            self.assertEqual(job["ProgramArguments"][0], sys.executable)
-            self.assertEqual(job["ProgramArguments"][-1], str(script))
-            self.assertEqual(job["StartCalendarInterval"], {"Hour": 9, "Minute": 0})
-            self.assertEqual(job["StartInterval"], 600)
-            self.assertTrue(job["RunAtLoad"])
-            self.assertTrue(
-                job["EnvironmentVariables"]["PATH"].startswith(
-                    f"{home}/.local/bin:/opt/brew/bin:"
+            for job, (_, state) in install.JOBS.items():
+                plist = plistlib.loads((agents / f"com.young.{job}.plist").read_bytes())
+                self.assertEqual(plist["Label"], f"com.young.{job}")
+                self.assertEqual(plist["ProgramArguments"][0], sys.executable)
+                self.assertEqual(
+                    plist["ProgramArguments"][-1], str(home / ".local/bin" / job)
                 )
-            )
-            self.assertTrue(job["StandardOutPath"].startswith(str(home)))
-            self.assertTrue((home / ".local/state/setup-audit").is_dir())
+                self.assertEqual(
+                    plist["StartCalendarInterval"], {"Hour": 9, "Minute": 0}
+                )
+                self.assertEqual(plist["StartInterval"], 600)
+                self.assertTrue(plist["RunAtLoad"])
+                self.assertTrue(
+                    plist["EnvironmentVariables"]["PATH"].startswith(
+                        f"{home}/.local/bin:/opt/brew/bin:"
+                    )
+                )
+                self.assertEqual(
+                    plist["StandardOutPath"],
+                    str(home / ".local/state" / state / "launchd.log"),
+                )
             self.assertEqual(
                 commands,
-                [["launchctl", "bootstrap", f"gui/{os.getuid()}", str(plist)]],
+                [
+                    [
+                        "launchctl",
+                        "bootstrap",
+                        f"gui/{os.getuid()}",
+                        str(agents / f"com.young.{job}.plist"),
+                    ]
+                    for job in install.JOBS
+                ],
             )
 
             loaded = mock.Mock(return_value=mock.Mock(returncode=0, stdout=""))
             with mock.patch.object(install.subprocess, "run", loaded):
-                self.assertEqual(self.install_job(home, "darwin"), [])
+                self.assertEqual(self.install_jobs(home, "darwin"), [])
 
     def test_macos_leaves_a_disabled_agent_off_and_unloads_it(self):
-        with tempfile.TemporaryDirectory(prefix="dotfiles-audit-test-") as tmpdir:
+        with tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir:
             home = Path(tmpdir) / "home"
-            label = "com.young.setup-audit-kickoff"
-            service = f"gui/{os.getuid()}/{label}"
-            disabled = f'\tdisabled services = {{\n\t\t"{label}" => disabled\n\t}}\n'
+            domain = f"gui/{os.getuid()}"
+            audit = "com.young.setup-audit-kickoff"
+            fresh = "com.young.keep-checkouts-fresh"
+            disabled = f'\tdisabled services = {{\n\t\t"{audit}" => disabled\n\t}}\n'
             launchctl = mock.Mock(return_value=mock.Mock(returncode=0, stdout=disabled))
             with mock.patch.object(install.subprocess, "run", launchctl):
-                self.assertEqual(self.install_job(home, "darwin"), [])
+                commands = self.install_jobs(home, "darwin")
 
+            plist = home / f"Library/LaunchAgents/{fresh}.plist"
+            self.assertEqual(commands, [["launchctl", "bootstrap", domain, str(plist)]])
             self.assertEqual(
                 [call.args[0] for call in launchctl.mock_calls],
                 [
-                    ["launchctl", "print", service],
-                    ["launchctl", "print-disabled", f"gui/{os.getuid()}"],
-                    ["launchctl", "bootout", service],
+                    ["launchctl", "print", f"{domain}/{audit}"],
+                    ["launchctl", "print-disabled", domain],
+                    ["launchctl", "bootout", f"{domain}/{audit}"],
+                    ["launchctl", "print", f"{domain}/{fresh}"],
+                    ["launchctl", "print-disabled", domain],
+                    ["launchctl", "bootout", f"{domain}/{fresh}"],
                 ],
             )
 
     def test_linux_leaves_a_masked_timer_off(self):
-        with tempfile.TemporaryDirectory(prefix="dotfiles-audit-test-") as tmpdir:
+        with tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir:
             home = Path(tmpdir) / "home"
             units = home / ".config/systemd/user"
             units.mkdir(parents=True)
             (units / "setup-audit-kickoff.timer").symlink_to(os.devnull)
-            commands = self.install_job(
+            commands = self.install_jobs(
                 home, "linux", command_exists=mock.Mock(return_value=True)
             )
-            self.assertEqual(commands, [])
             self.assertFalse((units / "setup-audit-kickoff.service").exists())
+            self.assertTrue((units / "keep-checkouts-fresh.service").is_file())
+            self.assertEqual(
+                [command[-1] for command in commands],
+                ["daemon-reload", "keep-checkouts-fresh.timer"],
+            )
 
-    def test_linux_enables_a_persistent_systemd_timer(self):
-        with tempfile.TemporaryDirectory(prefix="dotfiles-audit-test-") as tmpdir:
+    def test_linux_enables_a_persistent_systemd_timer_per_job(self):
+        with tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir:
             home = Path(tmpdir) / "home"
             units = home / ".config/systemd/user"
-            commands = self.install_job(
+            commands = self.install_jobs(
                 home, "linux", command_exists=mock.Mock(return_value=True)
             )
 
-            service = (units / "setup-audit-kickoff.service").read_text()
-            timer = (units / "setup-audit-kickoff.timer").read_text()
-            self.assertIn(f"ExecStart={home}/.local/bin/setup-audit-kickoff\n", service)
-            self.assertIn(f'Environment="PATH={home}/.local/bin:', service)
-            self.assertIn("OnCalendar=*:0/10\n", timer)
-            self.assertIn("Persistent=true\n", timer)
-            enable = [
-                "systemctl",
-                "--user",
-                "enable",
-                "--now",
-                "setup-audit-kickoff.timer",
-            ]
-            self.assertEqual(
-                commands, [["systemctl", "--user", "daemon-reload"], enable]
-            )
+            enables = []
+            for job in install.JOBS:
+                service = (units / f"{job}.service").read_text()
+                timer = (units / f"{job}.timer").read_text()
+                self.assertIn(f"ExecStart={home}/.local/bin/{job}\n", service)
+                self.assertIn(f'Environment="PATH={home}/.local/bin:', service)
+                self.assertIn("OnCalendar=*:0/10\n", timer)
+                self.assertIn("Persistent=true\n", timer)
+                enables.append(
+                    ["systemctl", "--user", "enable", "--now", f"{job}.timer"]
+                )
+            reload = ["systemctl", "--user", "daemon-reload"]
+            self.assertEqual(commands, [reload, enables[0], reload, enables[1]])
 
-            commands = self.install_job(
+            commands = self.install_jobs(
                 home, "linux", command_exists=mock.Mock(return_value=True)
             )
-            self.assertEqual(commands, [enable])
+            self.assertEqual(commands, enables)
 
     def test_linux_without_systemd_writes_units_and_skips(self):
-        with tempfile.TemporaryDirectory(prefix="dotfiles-audit-test-") as tmpdir:
+        with tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir:
             home = Path(tmpdir) / "home"
-            commands = self.install_job(
+            commands = self.install_jobs(
                 home, "linux", command_exists=mock.Mock(return_value=False)
             )
             self.assertEqual(commands, [])
-            self.assertTrue(
-                (home / ".config/systemd/user/setup-audit-kickoff.timer").is_file()
-            )
+            for job in install.JOBS:
+                self.assertTrue((home / f".config/systemd/user/{job}.timer").is_file())
 
 
 class NeovimPluginCommandTest(unittest.TestCase):
