@@ -1067,8 +1067,6 @@ class NeovimPluginCommandTest(unittest.TestCase):
         self.assertNotIn("restore(", updated)
 
     def test_parsers_run_as_a_script_after_the_user_config(self):
-        """nvim handles the arguments before -l first and passes the ones after
-        it to the script, so -u has to come first."""
         command = install.neovim_parser_command()
         config, script = command[command.index("-u") + 1], command[-1]
         self.assertEqual(command[-2], "-l")
@@ -1095,9 +1093,6 @@ class NeovimPluginCommandTest(unittest.TestCase):
         self.assertEqual(commands, install.neovim_plugin_commands())
 
     def test_install_applies_the_repo_lock_and_only_an_update_changes_it(self):
-        """lazy ends every operation by rewriting the lock from what is checked
-        out. After a pull that would hand lazy.restore this machine's old
-        commits, and leave the checkout modified."""
         for update, left in ((False, "pulled"), (True, "this machine")):
             with tempfile.TemporaryDirectory(prefix="dotfiles-nvim-test-") as tmpdir:
                 repo = Path(tmpdir) / "repo"

@@ -26,7 +26,10 @@ repository's rules to the rest.
 
 It runs on one of the person's machines: its reports and its declined list
 live only there, so a second machine's run would raise what was already turned
-down. `setup-audit-kickoff` says how a machine turns its job off.
+down. Any other machine turns its job off, and `install.py` leaves it off:
+
+- macOS: `launchctl disable gui/$(id -u)/com.young.setup-audit-kickoff`
+- Linux: `systemctl --user disable --now setup-audit-kickoff.timer && ln -sf /dev/null ~/.config/systemd/user/setup-audit-kickoff.timer`
 
 Budget: about 45 minutes. Skip a read only when its tool is missing from this
 seat, and say so in the report.

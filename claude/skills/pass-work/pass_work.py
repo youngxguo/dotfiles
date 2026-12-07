@@ -83,9 +83,6 @@ def publish(branch: str, head: str) -> None:
 
 
 def run_there(to: str, worktree_id: str, title: str, command: str) -> str | None:
-    """The terminal stays open and prints the commit itself, read from its screen:
-    Orca drops a terminal's output once it exits, and its worktree list can lag
-    git by more than twenty seconds after a merge."""
     target = ("--environment", to)
     handle = orca(
         "terminal",

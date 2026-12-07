@@ -63,8 +63,6 @@ width = "70%"
 height = "50%"
 
 [ui]
-# A tab name typed at the prompt marks the tab manual and hides it from Auto
-# Title for good.
 prompt_new_tab_name = false
 prompt_new_workspace_name = true
 pane_gaps = false
@@ -73,10 +71,6 @@ agent_panel_sort = "spaces"
 status_indicators = "dots"
 show_agent_labels_on_pane_borders = true
 
-# Pane metadata from Claude's statusline and Pi's auto-session-title extension:
-# Herdr has no repo, branch, PR, model or subscription token for agent rows,
-# cannot wrap a row (hence $title1..3) and fixes token colors here (hence one
-# token per colored value).
 [ui.sidebar.agents]
 rows = [
   ["state_icon", { token = "$num", bold = true, dim = false }, { token = "$title1", bold = true, dim = false }],
@@ -97,8 +91,6 @@ rows = [
     { token = "$pr_closed", dim = false, fg = "#f85149" },
   ],
   [
-    # Seven cycling Claude colors plus Codex orange leave room for eight models
-    # within Herdr's 16-token row limit.
     { token = "$subscription_color_1", bold = true, dim = false, fg = "#168cff" },
     { token = "$subscription_color_2", bold = true, dim = false, fg = "#00b8d9" },
     { token = "$subscription_color_3", bold = true, dim = false, fg = "#d9a400" },

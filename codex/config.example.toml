@@ -1,6 +1,3 @@
-# Codex writes account, plugin, cache and trusted-project state into the live
-# ~/.codex/config.toml, so this is a template rather than a symlink target.
-
 model_reasoning_effort = "high"
 personality = "pragmatic"
 

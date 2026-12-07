@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Fast-forward this machine's main checkouts, and run install.py when this one moved."""
 
 import json
 import os
@@ -36,9 +35,6 @@ def head(repo):
 
 
 def checkouts():
-    """This repository's checkout, then the main checkout of every repository
-    Orca has on this machine, each once."""
-    # On Linux the CLI is orca-ide: a bare orca there is the GNOME screen reader.
     if sys.platform.startswith("linux"):
         orca = "orca-ide"
     else:
@@ -56,10 +52,7 @@ def checkouts():
 
 
 def pull(repo):
-    """Fast-forward one checkout. Returns what there is to say about it: the
-    move, why git refused, or nothing when it was already current."""
     before = head(repo)
-    # With pull.rebase set, git refuses a fast-forward over any uncommitted edit.
     done = git(
         repo,
         "-c",
@@ -78,9 +71,6 @@ def pull(repo):
 def install():
     log = STATE / "install.log"
     say("dotfiles: running install.py")
-    # launchd and systemd start jobs without the login shell's PATH (nvm's node).
-    # launchd kills a job's process group when install.py reloads the job; a
-    # new session survives it.
     with log.open("w") as out:
         code = subprocess.run(
             [

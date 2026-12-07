@@ -116,7 +116,6 @@ async function readNumstat(
 	);
 	if (result.code === 0) return result.stdout;
 
-	// An unborn branch has no HEAD.
 	const staged = await pi.exec(
 		"git",
 		["--no-optional-locks", "diff", "--cached", "--no-ext-diff", "--numstat", "--"],

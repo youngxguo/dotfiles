@@ -19,8 +19,6 @@ local function apply_layout()
   cfg.view.file_history.layout = layout
 end
 
--- For a live view Diffview's own `cycle_layout` action toggles
--- diff2_horizontal <-> diff2_vertical for standard 2-pane diffs.
 local function relayout_open_view()
   local ok_lib, lib = pcall(require, "diffview.lib")
   if not ok_lib then

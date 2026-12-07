@@ -20,8 +20,6 @@ print("repo_color_%d" % (value % 6 + 1))
 }
 
 herdr_pane_cwd() {
-  # A resumed Claude session can restore a nested worktree while the pane's
-  # launch cwd stays fixed.
   herdr_bin=${HERDR_BIN_PATH:-herdr}
   "$herdr_bin" pane get "$1" 2>/dev/null | python3 -c '
 import json, sys
@@ -102,9 +100,6 @@ else:
 
 transcript=$(echo "$input" | python3 -c "import sys,json; print(json.load(sys.stdin).get('transcript_path',''))")
 session_name=$(echo "$input" | python3 -c "import sys,json; print(json.load(sys.stdin).get('session_name',''))")
-# The login email comes from the account's .claude.json: the default account
-# keeps that state file beside ~/.claude, every other account keeps it inside
-# its config dir.
 { read -r account; read -r account_email; } <<EOF
 $(TRANSCRIPT="$transcript" python3 -c "
 import json, os, re
@@ -139,11 +134,6 @@ EOF
 
 CLAUDE_DIR="$HOME/.claude"
 
-# Claude Code cancels an in-flight statusline by killing its process group, and
-# a new update cancels the running one whenever an agent is busy. Job control
-# (set -m) gives background work a group of its own so it outlives the cancel;
-# otherwise a refresh dies after touching its cache and waits a whole TTL.
-# stat's mtime flag differs between GNU (-c %Y) and BSD (-f %m).
 refresh_if_stale() {
   cache=$1; ttl=$2; shift 2
   mtime=$(stat -c %Y "$cache" 2>/dev/null || stat -f %m "$cache" 2>/dev/null)
@@ -213,8 +203,6 @@ EOF
   fi
 fi
 
-# A branch name can be reused after its PR merges, so a merged or closed PR
-# counts only when its head commit is in this branch's history.
 pr_state="" pr_number="" pr_label=""
 if [ -n "$git_branch" ] && command -v gh >/dev/null 2>&1; then
   PR_CACHE_DIR="$CLAUDE_DIR/pr-cache"
@@ -248,21 +236,14 @@ if [ -n "$git_branch" ] && command -v gh >/dev/null 2>&1; then
   fi
 fi
 
-# herdr has no repo, branch or PR token for agent rows, so they go out as pane
-# metadata. Token colors are fixed in herdr/config.toml, so repositories are
-# assigned deterministic palette tokens and the PR is sent as one token per
-# state.
 if [ -n "$HERDR_PANE_ID" ]; then
   herdr_bin=${HERDR_BIN_PATH:-herdr}
-  # Claude's shared daemon can leak another session's Herdr pane ID.
   route_dir=${repo_root:-${workspace_dir:-$PWD}}
   pane_cwd=$(herdr_pane_cwd "$HERDR_PANE_ID")
   path_is_within "$route_dir" "$pane_cwd" || HERDR_PANE_ID=
 fi
 
 if [ -n "$HERDR_PANE_ID" ]; then
-  # Herdr cuts a row at the sidebar's width and cannot wrap. It saves the width
-  # to session.json next to the socket.
   herdr_session=${HERDR_SOCKET_PATH:+${HERDR_SOCKET_PATH%/*}/session.json}
   : "${herdr_session:=$HOME/.config/herdr/session.json}"
   set --
@@ -292,8 +273,6 @@ EOF
       set -- "$@" --clear-token "title$n"
     done
   fi
-  # Opening a task starts a second status-line loop for an unnamed transient
-  # session that inherits this pane ID.
   if [ -n "$git_branch" ]; then
     if [ "$git_dir" = "$git_common_dir" ]; then
       repo_name=${repo_root##*/}

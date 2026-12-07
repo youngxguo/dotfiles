@@ -47,9 +47,6 @@ MAIL = re.compile(r"^─+ From: .* \((\w+)\) ─+\nSubject: (.*)$", re.M)
 
 
 def prompt_text(record):
-    """A terminal session writes a prompt as a string. Orca chat, and a terminal
-    prompt with an attachment, write a list of blocks; so do tool results and
-    the interrupt notice, which have no promptSource."""
     content = (record.get("message") or {}).get("content")
     if isinstance(content, str):
         return content
