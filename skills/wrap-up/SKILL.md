@@ -48,7 +48,10 @@ stays and the report names what it waits on.
 ## Punt
 
 A punt is the wrap up for a thread the person pulled on and let go. The whole
-list is dropped: open PRs close, uncommitted and unpushed work is discarded,
-workers stop, and nothing gets built, ticketed or asked. Punting is the
-go-ahead for all of it. What already merged stays merged. "Punt" said of one
-item drops that item, and the session goes on.
+list is dropped and the worktree is torn down: open PRs close, uncommitted and
+unpushed work is discarded, workers stop, and nothing gets built, ticketed or
+asked. Punting is the go-ahead for all of it. What already merged stays merged.
+
+"Punt" means the whole session, also when the message says "it" or "this".
+Only a message that names the one item it drops ("punt the docs PR") leaves the
+rest and the worktree standing.
