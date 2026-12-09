@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: "Finish this session's work and remove its worktree: merge what the person still wants, close what they dropped, settle what is open, then tear down. Use for 'wrap up', 'teardown' or 'td', alone or after 'merge' or 'close', and for 'bail', which drops all of it and asks nothing."
+description: "Finish this session's work and remove its worktree: merge what the person still wants, close what they dropped, settle what is open, then tear down. Use for 'wrap', 'wrap up', 'teardown' or 'td', alone or after 'merge' or 'close', and for 'bail', which drops all of it and asks nothing."
 ---
 
 # Wrap up
