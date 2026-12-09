@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: "Finish this session's work and remove its worktree: merge what the person still wants, close what they dropped, settle what is open, then tear down. Use for 'wrap up', 'teardown' or 'td', alone or after 'merge' or 'close', and for 'nuke', which drops all of it and asks nothing."
+description: "Finish this session's work and remove its worktree: merge what the person still wants, close what they dropped, settle what is open, then tear down. Use for 'wrap up', 'teardown' or 'td', alone or after 'merge' or 'close', and for 'bail', which drops all of it and asks nothing."
 ---
 
 # Wrap up
@@ -45,9 +45,9 @@ The report is two lines: what merged, closed, was discarded or was handed on,
 and what was removed. While an item waits on a gate or an answer, the worktree
 stays and the report names what it waits on.
 
-## Nuke
+## Bail
 
-A nuke is the wrap up for a thread the person pulled on and let go. The whole
+A bail is the wrap up for a thread the person pulled on and let go. The whole
 list is dropped and the worktree is torn down: open PRs close, uncommitted and
 unpushed work is discarded, workers stop, and nothing gets built, ticketed or
-asked. Nuking is the go-ahead for all of it. What already merged stays merged.
+asked. Bailing is the go-ahead for all of it. What already merged stays merged.
