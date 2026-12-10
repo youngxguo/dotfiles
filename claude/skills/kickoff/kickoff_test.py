@@ -214,7 +214,7 @@ class MainTest(unittest.TestCase):
         self.assertEqual(git_calls, [])
         self.assertEqual(out, "chat  me/thing from main  /wt/signup-limit\n")
 
-    def test_the_prompt_names_the_parent_then_grills_then_carries_the_task(self):
+    def test_the_prompt_names_the_parent_then_carries_the_task(self):
         create, _, _ = self.run_main(["thing", "cap signups"], opened("/wt/thing"))
         prompt = self.flag(create, "--prompt")
         self.assertTrue(
@@ -222,15 +222,6 @@ class MainTest(unittest.TestCase):
                 "This branch starts from main. Use main as the PR base unless"
             )
         )
-        self.assertIn("never reply to them.\n\n" + kickoff.GRILL + "\n\n", prompt)
-        self.assertTrue(prompt.endswith("\n\ncap signups"))
-
-    def test_no_grill_sends_the_task_without_the_grilling_instruction(self):
-        create, _, _ = self.run_main(
-            ["--no-grill", "thing", "cap signups"], opened("/wt/thing")
-        )
-        prompt = self.flag(create, "--prompt")
-        self.assertNotIn("grilling skill", prompt)
         self.assertTrue(prompt.endswith("never reply to them.\n\ncap signups"))
 
     def test_base_stacks_keeps_orcas_lineage_and_records_the_pr_base(self):

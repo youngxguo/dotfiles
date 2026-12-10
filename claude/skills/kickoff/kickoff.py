@@ -14,23 +14,6 @@ import time
 from pathlib import Path
 
 ORCA_APP_BIN = "/Applications/Orca.app/Contents/Resources/bin/orca"
-GRILL = (
-    "Before building, settle the shape of this task with the user: invoke the "
-    "grilling skill. Cover what a reviewer would need settled: what changes and "
-    "what stays, the design choice it turns on, what done looks like, and how it "
-    "relates to work already in flight (an open PR, another worker in the same "
-    "area). When it touches another person's work in flight, name the conflict "
-    "to the user and keep going. If the area is one the user hasn't worked in, open with a short "
-    "explainer of how it works today, built from the real code and UI, before "
-    "the first question. Leave choices you can make while implementing to "
-    "yourself. Word each "
-    "question for someone who hasn't read the code: name things by what the "
-    "product does, not by file, line or internal name, and explain a term the "
-    "first time it appears. Hold each recommended answer to the bar for a change "
-    "in your rules: recommend the change that removes the cause with the least "
-    "machinery, and say what you are choosing not to add. Once the user confirms "
-    "the shape, build it, and carry the agreed shape into the PR description."
-)
 
 
 def orca_command() -> str:
@@ -134,13 +117,6 @@ def main(argv: list[str] | None = None) -> int:
         "--model",
         help="Claude model for the new session (default: Orca's Claude command picks)",
     )
-    parser.add_argument(
-        "--grill",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="have the agent settle the task's shape with the user first "
-        "(default: on; --no-grill when the shape is pinned)",
-    )
 
     args = parser.parse_args(argv)
     brief = (
@@ -165,7 +141,6 @@ def main(argv: list[str] | None = None) -> int:
     prompt = (
         f"{start} unless the task requires otherwise. "
         "Links in this task (Slack threads, issues, PRs) are context: read them, never reply to them.\n\n"
-        + (f"{GRILL}\n\n" if args.grill else "")
         + brief
     )
     create = ["worktree", "create", "--repo", repo, "--name", slug]
