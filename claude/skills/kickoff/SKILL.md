@@ -6,10 +6,10 @@ allowed-tools: Read Glob Grep Write Bash(python3 ${CLAUDE_SKILL_DIR}/kickoff.py 
 
 # Kickoff
 
-Launch fast and let the worker settle the shape. The new agent grills the
-user in its own Orca session when the shape is open, as any session does, so
-the questions, the answers and the reasons behind them stay in the context of
-the session that does the work, instead of being compressed into a brief. The
+Launch fast and let the worker settle the shape. When the new agent grills
+the user, it does so in its own Orca session, so the questions, the answers
+and the reasons behind them stay in the context of the session that does the
+work, instead of being compressed into a brief. The
 worktree opens in the background and focus stays where the user is; they
 switch to the worker's session in Orca to answer when they're ready.
 
@@ -33,8 +33,7 @@ worker cannot rebuild: why the task exists, decisions or preferences the user
 already stated, related work in flight, and starting points you already know.
 Pass this as raw context, not a finished spec, and don't research the task to
 fill it out: no codebase tour, no root-cause tracing, no design comparison.
-Say which parts of the shape the user gave or said yes to, and label a design
-or diagnosis of your own as a proposal.
+Label a design or diagnosis of your own as a proposal.
 
 Scale it to the task: a sentence or two for a clear request, a few short
 paragraphs when the conversation carried real context. Launch without an
