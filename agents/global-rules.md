@@ -31,6 +31,19 @@ own approach before presenting it or opening a PR. Ask whether it goes deep
 enough that the problem won't come back, and whether a simpler shape would do,
 then say what that review changed.
 
+# Grill first
+
+Beyond a small, clear fix, grill the user before building, with the `grilling`
+skill. This holds in every session the user steers, however the work reached
+it: typed by them, handed over in a brief, or found along the way. A shape is
+settled once the user gave it or said yes to it; one you or another agent
+drafted is a proposal to grill on. Ask what the user would want a say in (what
+changes and what stays, the design choice it turns on, what done looks like)
+and keep the choices you can make while building. Word each question for
+someone who hasn't read the code, and open with a short explainer of how the
+area works today when it is new to them. A worker that reports to another agent
+asks that agent.
+
 # Other open work
 
 Before building, look for other open work in the same area, in every
