@@ -190,9 +190,9 @@ The cost is their attention (prompts and hours spent steering), tokens spent,
 and work discarded.
 
 Each finding carries its evidence (the quoted line), what it costs, since when,
-and one fix: a command the person runs, a decision they make, or what a kickoff
-would do. Prefer the fix that removes the cause (a job, a rule, a default) over
-one that clears today's instance.
+and one recommendation: a command the person runs, a decision they make, or
+what a kickoff would do. Prefer the one that removes the cause (a job, a rule, a
+default) over one that clears today's instance.
 
 ## 5. Report
 
@@ -200,36 +200,47 @@ The person reads the report cold: between other things, a day after the work,
 with no memory of which chat was which, what a worker was for or what a PR
 number holds. Every item has to land for that reader on its first sentence.
 
-The report is the list of changes and little else. It fits on one screen, about
-40 lines. What was read along the way stays out: no window numbers, no account
-of what landed or went well, no list of surfaces that were fine, no work in
-flight.
+The report is the list of changes and little else, about 20 lines of short,
+plain sentences. What was read along the way stays out: no window numbers, no
+account of what landed or went well, no list of surfaces that were fine, no
+work in flight.
 
 Write the report to `~/.local/state/setup-audit/reports/<YYYY-MM-DD>.md`
 (`<YYYY-MM-DD>-2.md` when today's exists), then print it in full as the last
-message, in this order:
+message, in this shape:
 
-1. **Verdict.** One or two sentences on how the work and the setup went, and
-   the one thing to do today. It comes from whichever half costs more.
-2. **Changes to make.** One table across both halves, ranked by cost, five
-   rows at most; a finding below the cut is left out. Its columns, in order:
-   - **#**, the number the person answers by.
-   - **What happened:** one or two plain sentences that tell the story to
-     someone who was not there. Say who did what and what went wrong, in
-     everyday words, and describe each thing by what it is ("the chat
-     planning the scan page", "the script that collects your prompts").
-   - **Fix:** one sentence with the one thing to do and who does it: they run
-     a command, they decide, or this pane or a kickoff does it on their word.
-   - **Evidence:** the quoted line, what it cost, and since when, kept to a
-     few lines. Chat names, PR numbers, paths and commands belong in this
-     column and only here.
-3. **Standing.** One line each, when there are any.
-4. **Skipped.** One line naming the surfaces not read and why, when there are
-   any.
+```markdown
+# Setup audit <YYYY-MM-DD>
 
-End by asking which to start. When the Slack tools are loaded, DM the person
-the verdict, the top three changes (what happened and the fix) and the
-report's path.
+**Verdict:** <one sentence on the work and the setup>. **Today:** <the one thing>.
+
+| # | Problem | Recommendation |
+|---|---|---|
+| 1 | <what is wrong and what it costs> | <what to do and who does it> |
+
+**Evidence**
+1. <the quoted line>, <the PR, chat or path>. Since <MM-DD>.
+
+**Standing:** <one line each>
+**Skipped:** <the surfaces not read, and why>
+
+Which should I start?
+```
+
+- **Verdict** comes from whichever half costs more.
+- **The table** spans both halves, ranked by cost, five rows at most; a finding
+  below the cut is left out. **#** is the number the person answers by.
+- **Problem:** one or two short sentences naming each thing by what it is ("the
+  nightly knowledge fold", "the script that collects your prompts").
+- **Recommendation:** what you would do, in one sentence: a command they run, an
+  answer they give, or a kickoff on their word. Name the chat or command it
+  needs.
+- **Evidence:** one line per row, numbered to match. PR numbers and paths live
+  here.
+- **Standing** and **Skipped** appear only when there are any.
+
+When the Slack tools are loaded, DM the person the verdict, the top three rows
+(problem and recommendation) and the report's path.
 
 When the person declines a finding in the pane, append one line to
 `~/.local/state/setup-audit/declined.md` with the date and the finding.
