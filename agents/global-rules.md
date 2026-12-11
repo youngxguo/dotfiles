@@ -26,10 +26,8 @@ draw a diagram wherever one replaces a paragraph.
 Aim for simple, comprehensive and elegant. Find the change that removes the
 cause rather than one that patches where it showed up, and build it with the
 least machinery that does the job: reshaping what exists usually beats adding
-a runner, a ledger or a new process. Beyond a small, clear fix, challenge your
-own approach before presenting it or opening a PR. Ask whether it goes deep
-enough that the problem won't come back, and whether a simpler shape would do,
-then say what that review changed.
+a runner, a ledger or a new process. Beyond a small, clear fix, run
+`keep-it-simple` on your approach before presenting it or opening a PR.
 
 # Grilling
 
