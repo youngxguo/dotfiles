@@ -1,6 +1,6 @@
 ---
 name: keep-it-simple
-description: "Subtract from a change, design, skill, doc or system until the least that does the job is left. Use when asked to simplify or make something elegant, when the person calls it hacky, contrived or too much machinery, or before bolting on: a special case for a new requirement, or a third fix where two have failed."
+description: "Subtract from a change, design, skill, doc or system until the least that does the job is left. Use on your own work before presenting it or opening a PR, when asked to simplify or make something elegant, when the person calls it hacky, contrived or too much machinery, or before bolting on: a special case for a new requirement, or a third fix where two have failed."
 ---
 
 # Keep it simple
