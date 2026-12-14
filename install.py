@@ -51,6 +51,7 @@ CLAUDE_EXTERNAL_SKILLS = {
     "https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code": (
         "statechart",
     ),
+    "janestreet/agent_skills": ("socratic-tutor",),
 }
 PI_MIN_NODE_VERSION = (22, 19, 0)
 BTOP_LINUX_RELEASES = {
