@@ -915,9 +915,7 @@ class JobInstallTest(unittest.TestCase):
         return [call.args[0] for call in run_mock.mock_calls]
 
     def test_every_job_links_an_executable_script(self):
-        self.assertEqual(
-            list(install.JOBS), ["setup-audit-kickoff", "keep-checkouts-fresh"]
-        )
+        self.assertEqual(list(install.JOBS), ["keep-checkouts-fresh"])
         with tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir:
             home = Path(tmpdir) / "home"
             self.install_jobs(home, "sunos")
@@ -979,21 +977,16 @@ class JobInstallTest(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir:
             home = Path(tmpdir) / "home"
             domain = f"gui/{os.getuid()}"
-            audit = "com.young.setup-audit-kickoff"
             fresh = "com.young.keep-checkouts-fresh"
-            disabled = f'\tdisabled services = {{\n\t\t"{audit}" => disabled\n\t}}\n'
+            disabled = f'\tdisabled services = {{\n\t\t"{fresh}" => disabled\n\t}}\n'
             launchctl = mock.Mock(return_value=mock.Mock(returncode=0, stdout=disabled))
             with mock.patch.object(install.subprocess, "run", launchctl):
                 commands = self.install_jobs(home, "darwin")
 
-            plist = home / f"Library/LaunchAgents/{fresh}.plist"
-            self.assertEqual(commands, [["launchctl", "bootstrap", domain, str(plist)]])
+            self.assertEqual(commands, [])
             self.assertEqual(
                 [call.args[0] for call in launchctl.mock_calls],
                 [
-                    ["launchctl", "print", f"{domain}/{audit}"],
-                    ["launchctl", "print-disabled", domain],
-                    ["launchctl", "bootout", f"{domain}/{audit}"],
                     ["launchctl", "print", f"{domain}/{fresh}"],
                     ["launchctl", "print-disabled", domain],
                     ["launchctl", "bootout", f"{domain}/{fresh}"],
@@ -1005,16 +998,55 @@ class JobInstallTest(unittest.TestCase):
             home = Path(tmpdir) / "home"
             units = home / ".config/systemd/user"
             units.mkdir(parents=True)
-            (units / "setup-audit-kickoff.timer").symlink_to(os.devnull)
+            (units / "keep-checkouts-fresh.timer").symlink_to(os.devnull)
             commands = self.install_jobs(
                 home, "linux", command_exists=mock.Mock(return_value=True)
             )
-            self.assertFalse((units / "setup-audit-kickoff.service").exists())
-            self.assertTrue((units / "keep-checkouts-fresh.service").is_file())
-            self.assertEqual(
-                [command[-1] for command in commands],
-                ["daemon-reload", "keep-checkouts-fresh.timer"],
-            )
+            self.assertFalse((units / "keep-checkouts-fresh.service").exists())
+            self.assertEqual(commands, [])
+
+    def test_a_job_no_longer_declared_is_stopped_and_its_schedule_removed(self):
+        for platform, schedule, stop in (
+            (
+                "darwin",
+                "Library/LaunchAgents/com.young.old-job.plist",
+                ["launchctl", "bootout", f"gui/{os.getuid()}/com.young.old-job"],
+            ),
+            (
+                "linux",
+                ".config/systemd/user/old-job.timer",
+                ["systemctl", "--user", "disable", "--now", "old-job.timer"],
+            ),
+        ):
+            with (
+                self.subTest(platform=platform),
+                tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir,
+            ):
+                home = Path(tmpdir).resolve() / "home"
+                script = home.parent / "old-job"
+                script.touch()
+                link = home / ".local/bin/old-job"
+                link.parent.mkdir(parents=True)
+                link.symlink_to(script)
+                (home / schedule).parent.mkdir(parents=True)
+                (home / schedule).touch()
+                (home / ".local/state/dotfiles").mkdir(parents=True)
+                (home / ".local/state/dotfiles/links.json").write_text(
+                    json.dumps({str(link): str(script)})
+                )
+                stopped = mock.Mock()
+                with (
+                    mock.patch.object(install, "HOME", home),
+                    mock.patch.object(install.sys, "platform", platform),
+                    mock.patch.object(install, "managed_links", return_value=[]),
+                    mock.patch.object(install, "command_exists", return_value=True),
+                    mock.patch.object(install.subprocess, "run", stopped),
+                ):
+                    install.reconcile_repo_links()
+
+                self.assertFalse(link.is_symlink())
+                self.assertFalse((home / schedule).exists())
+                stopped.assert_called_once_with(stop, stderr=install.subprocess.DEVNULL)
 
     def test_linux_enables_a_persistent_systemd_timer_per_job(self):
         with tempfile.TemporaryDirectory(prefix="dotfiles-job-test-") as tmpdir:
@@ -1036,7 +1068,9 @@ class JobInstallTest(unittest.TestCase):
                     ["systemctl", "--user", "enable", "--now", f"{job}.timer"]
                 )
             reload = ["systemctl", "--user", "daemon-reload"]
-            self.assertEqual(commands, [reload, enables[0], reload, enables[1]])
+            self.assertEqual(
+                commands, [step for enable in enables for step in (reload, enable)]
+            )
 
             commands = self.install_jobs(
                 home, "linux", command_exists=mock.Mock(return_value=True)
