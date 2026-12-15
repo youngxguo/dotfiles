@@ -38,10 +38,6 @@ HERDR_LOCAL_PLUGINS = (
     ("herdr/plugins/worktree-cleanup", "young.worktree-cleanup"),
 )
 JOBS = {
-    "setup-audit-kickoff": (
-        "claude/skills/setup-audit/setup-audit-kickoff",
-        "setup-audit",
-    ),
     "keep-checkouts-fresh": ("git/keep_checkouts_fresh.py", "keep-checkouts-fresh"),
 }
 PI_NPM_PACKAGE = "@earendil-works/pi-coding-agent"
@@ -540,8 +536,28 @@ def reconcile_repo_links():
         ):
             target.unlink()
             print(f"removed retired dotfiles link: {target}")
+            if target.parent == home / ".local/bin":
+                retire_job(target.name)
 
     write_json_object(state_path, current)
+
+
+def retire_job(job):
+    if sys.platform == "darwin":
+        label = f"com.young.{job}"
+        units = [HOME / f"Library/LaunchAgents/{label}.plist"]
+        stop = ["launchctl", "bootout", f"gui/{os.getuid()}/{label}"]
+    else:
+        unit_dir = HOME / ".config/systemd/user"
+        units = [unit_dir / f"{job}.timer", unit_dir / f"{job}.service"]
+        stop = ["systemctl", "--user", "disable", "--now", f"{job}.timer"]
+    if not any(unit.exists() or unit.is_symlink() for unit in units):
+        return
+    if not VERIFY_MODE and command_exists(stop[0]):
+        subprocess.run(stop, stderr=subprocess.DEVNULL)
+    for unit in units:
+        unit.unlink(missing_ok=True)
+    print(f"retired job {job}")
 
 
 def install_homebrew():
