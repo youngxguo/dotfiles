@@ -44,9 +44,6 @@ PI_NPM_PACKAGE = "@earendil-works/pi-coding-agent"
 SKILLS_CLI = "skills@1.7.6"
 CLAUDE_EXTERNAL_SKILLS = {
     "mattpocock/skills": ("grilling", "grill-me", "wait-what", "writing-for-agents"),
-    "https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code": (
-        "statechart",
-    ),
     "janestreet/agent_skills": ("socratic-tutor",),
 }
 PI_MIN_NODE_VERSION = (22, 19, 0)
@@ -1027,7 +1024,6 @@ def install_claude():
     point_cseat_at_claude_settings()
     merge_claude_global_config()
     install_claude_herdr_skill()
-    install_homebrew_only_package("mise")
     if not VERIFY_MODE:
         install_claude_external_skills()
         install_claude_herdr_integrations()
