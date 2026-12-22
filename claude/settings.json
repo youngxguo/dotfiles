@@ -2,7 +2,7 @@
   "model": "opus",
   "modelSettings": {
     "opus": {
-      "effortLevel": "xhigh"
+      "effortLevel": "high"
     }
   },
   "permissions": {
