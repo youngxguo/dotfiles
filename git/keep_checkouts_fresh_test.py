@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
@@ -138,6 +139,12 @@ class PullTest(GitTest):
 
 
 class TickTest(GitTest):
+    def setUp(self):
+        super().setUp()
+        update = mock.patch.object(fresh, "update_claude")
+        update.start()
+        self.addCleanup(update.stop)
+
     def tick(self, dotfiles, others=(), code=0):
         out = io.StringIO()
         shell = mock.Mock(return_value=mock.Mock(returncode=code))
@@ -281,6 +288,56 @@ class TickTest(GitTest):
         shell, said = self.tick(dotfiles)
         shell.assert_not_called()
         self.assertEqual(said, [])
+
+
+class ClaudeUpdateTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="dotfiles-fresh-test-")
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.logins = [self.home / ".claude", self.home / ".claude-two"]
+        self.version, self.update_code, self.calls = "1", 0, []
+
+    def check(self, day):
+        def run(cmd, **kwargs):
+            self.calls.append((cmd[1], kwargs["env"].get("CLAUDE_CONFIG_DIR")))
+            code = self.update_code if cmd[1] == "update" else 0
+            return mock.Mock(returncode=code, stdout=self.version, stderr="offline")
+
+        out, self.calls = io.StringIO(), []
+        with (
+            mock.patch.object(fresh, "STATE", self.home),
+            mock.patch.object(fresh.Path, "home", return_value=self.home),
+            mock.patch.object(fresh, "claude_config_dirs", return_value=self.logins),
+            mock.patch.object(fresh.shutil, "which", return_value="claude"),
+            mock.patch.object(fresh, "datetime") as clock,
+            mock.patch.object(fresh.subprocess, "run", run),
+            mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": "/some/login"}),
+            contextlib.redirect_stdout(out),
+        ):
+            clock.now.return_value = datetime(2026, 12, day)
+            fresh.update_claude()
+        return out.getvalue()
+
+    def test_updates_once_a_day_and_starts_each_login_on_a_new_version(self):
+        starts = [("-p", None), ("-p", str(self.logins[1]))]
+        checks = [("update", None), ("--version", None)]
+        self.assertIn("claude: now 1", self.check(1))
+        self.assertEqual(self.calls, checks + starts)
+        self.check(1)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.check(2), "")
+        self.assertEqual(self.calls, checks)
+        self.version = "2"
+        self.assertIn("claude: now 2", self.check(3))
+        self.assertEqual(self.calls, checks + starts)
+
+    def test_a_failed_update_is_said_and_waits_for_the_next_day(self):
+        self.check(1)
+        self.update_code = 1
+        self.assertIn("claude: not updated: offline", self.check(2))
+        self.check(2)
+        self.assertEqual(self.calls, [])
 
 
 if __name__ == "__main__":

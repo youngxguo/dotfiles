@@ -12,6 +12,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 STATE = Path.home() / ".local/state/keep-checkouts-fresh"
 GIT_TIMEOUT_S = 300
+CLAUDE_TIMEOUT_S = 600
+
+sys.path.insert(0, str(REPO))
+from install import claude_config_dirs  # noqa: E402
 
 
 def say(text):
@@ -91,6 +95,55 @@ def install():
         say("dotfiles: install.py done")
 
 
+def claude(*args, login=None):
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+    if login and login != Path.home() / ".claude":
+        env["CLAUDE_CONFIG_DIR"] = str(login)
+    try:
+        return subprocess.run(
+            ["claude", *args],
+            capture_output=True,
+            text=True,
+            timeout=CLAUDE_TIMEOUT_S,
+            stdin=subprocess.DEVNULL,
+            cwd=STATE,
+            env=env,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return subprocess.CompletedProcess(args, 1, "", str(exc))
+
+
+def update_claude():
+    """Orca turns off Claude Code's own updater, and chats never run it."""
+    if not shutil.which("claude"):
+        return
+    checked, started = STATE / "claude-checked", STATE / "claude-started"
+    today = f"{datetime.now():%F}"
+    if checked.exists() and checked.read_text() == today:
+        return
+    checked.write_text(today)
+    done = claude("update")
+    if done.returncode:
+        why = " ".join((done.stderr or done.stdout).split())[:200]
+        say(f"claude: not updated: {why}")
+    version = claude("--version").stdout.strip()
+    if not version or (started.exists() and started.read_text() == version):
+        return
+    # `opus` means the old Opus on a login until its first start on a new version.
+    failed = [
+        login.name
+        for login in claude_config_dirs()
+        if claude(
+            "-p", "--model", "haiku", "--no-session-persistence", "ok", login=login
+        ).returncode
+    ]
+    started.write_text(version)
+    say(
+        f"claude: now {version}"
+        + (f"; did not start on {', '.join(failed)}" if failed else "")
+    )
+
+
 def main():
     STATE.mkdir(parents=True, exist_ok=True)
     said_path = STATE / "said.json"
@@ -113,6 +166,7 @@ def main():
     if at and at != installed.read_text():
         installed.write_text(at)
         install()
+    update_claude()
 
 
 if __name__ == "__main__":
