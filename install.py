@@ -983,45 +983,26 @@ def merge_claude_settings_into(template, target, keys):
     )
 
 
-def cseat_config_path():
-    explicit = os.environ.get("CSEAT_CONFIG")
-    if explicit:
-        return Path(explicit).expanduser()
+def drop_cseat_settings_template():
     base = os.environ.get("XDG_CONFIG_HOME") or HOME / ".config"
-    return Path(base) / "cseat/config.toml"
-
-
-def point_cseat_at_claude_settings():
-    target = cseat_config_path()
+    target = Path(os.environ.get("CSEAT_CONFIG") or f"{base}/cseat/config.toml")
+    target = target.expanduser()
     if not target.is_file():
-        print("skipping cseat settings template: cseat has no config here")
         return
-    source = REPO_ROOT / "claude/settings.json"
-    value = (
-        f"~/{source.relative_to(HOME)}" if source.is_relative_to(HOME) else str(source)
-    )
-    line = f"settings_template = {json.dumps(value)}"
     text = target.read_text(encoding="utf-8")
-    match = re.search(r"^\s*\[", text, re.MULTILINE)
-    split = match.start() if match else len(text)
-    preamble, tables = text[:split], text[split:]
-    existing = re.compile(r"^settings_template\s*=.*$", re.MULTILINE)
-    if existing.search(preamble):
-        updated = existing.sub(lambda _: line, preamble, count=1) + tables
-    else:
-        updated = f"{line}\n\n{text}"
-    if updated == text:
-        print(f"cseat already launches with {value}")
-        return
-    target.write_text(updated, encoding="utf-8")
-    print(f"pointed cseat's settings_template at {value} in {target}")
+    # Earlier installs wrote this line; cseat no longer reads it.
+    written = r'^settings_template = ".*/claude/settings\.json"\n\n?'
+    updated = re.sub(written, "", text, flags=re.MULTILINE)
+    if updated != text:
+        target.write_text(updated, encoding="utf-8")
+        print(f"removed the retired settings_template from {target}")
 
 
 def install_claude():
     print("applying claude config")
     apply_links(links_for("claude"))
     merge_claude_settings()
-    point_cseat_at_claude_settings()
+    drop_cseat_settings_template()
     merge_claude_global_config()
     install_claude_herdr_skill()
     if not VERIFY_MODE:

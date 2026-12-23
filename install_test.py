@@ -818,46 +818,18 @@ class ClaudeInstallTest(unittest.TestCase):
 
 
 class CseatSettingsTemplateTest(unittest.TestCase):
-    def point(self, home, text=None):
-        config = home / ".config/cseat/config.toml"
-        if text is not None:
-            config.parent.mkdir(parents=True)
-            config.write_text(text, encoding="utf-8")
-        with (
-            mock.patch.object(install, "HOME", home),
-            mock.patch.object(install, "REPO_ROOT", home / "dotfiles"),
-            mock.patch.dict(os.environ),
-        ):
-            os.environ.pop("CSEAT_CONFIG", None)
-            os.environ.pop("XDG_CONFIG_HOME", None)
-            install.point_cseat_at_claude_settings()
-        return config.read_text(encoding="utf-8")
-
-    def test_leaves_a_machine_without_cseat_config_alone(self):
+    def test_drops_only_the_line_an_earlier_install_wrote(self):
+        rest = 'primary_seat = "yc1"\n\n[seats.yc1]\ndir = "~/.claude-yc1"\n'
+        line = 'settings_template = "~/dotfiles/claude/settings.json"\n'
         with tempfile.TemporaryDirectory() as tmpdir:
-            home = Path(tmpdir)
-            with self.assertRaises(FileNotFoundError):
-                self.point(home)
-            self.assertFalse((home / ".config").exists())
-
-    def test_puts_the_key_before_the_first_table(self):
-        seats = '[seats.yc1]\ndir = "~/.claude-yc1"\nsettings_template = "x"\n'
-        with tempfile.TemporaryDirectory() as tmpdir:
-            text = self.point(Path(tmpdir), seats)
-        self.assertEqual(
-            text,
-            f'settings_template = "~/dotfiles/claude/settings.json"\n\n{seats}',
-        )
-
-    def test_replaces_an_old_value_and_is_idempotent(self):
-        old = 'settings_template = "~/old.json"\n\n[models]\npr = "opus"\n'
-        with tempfile.TemporaryDirectory() as tmpdir:
-            home = Path(tmpdir)
-            first = self.point(home, old)
-            second = self.point(home)
-        expected = old.replace("~/old.json", "~/dotfiles/claude/settings.json")
-        self.assertEqual(first, expected)
-        self.assertEqual(second, expected)
+            config = Path(tmpdir) / "config.toml"
+            with mock.patch.dict(os.environ, {"CSEAT_CONFIG": str(config)}):
+                install.drop_cseat_settings_template()
+                self.assertFalse(config.exists())
+                for text in (f"{line}\n{rest}", f"{line}{rest}", rest):
+                    config.write_text(text, encoding="utf-8")
+                    install.drop_cseat_settings_template()
+                    self.assertEqual(config.read_text(encoding="utf-8"), rest)
 
 
 class SkillLinksTest(unittest.TestCase):
