@@ -703,7 +703,7 @@ def reconcile_json_settings(target, values, *, children=None):
 
     sections = {"": values, **(children or {})}
     current = {}
-    changed = target.is_symlink()
+    changed = False
     for name, desired in sections.items():
         old = (previous or {}).get(name, {})
         live = settings if not name else settings.get(name, {})
