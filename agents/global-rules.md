@@ -50,6 +50,6 @@ can see and steer it. Every checkout, in another repository too, is a
 workspace Orca made. An agent that needs its own branch is an Orca worker in a
 child workspace (`orca orchestration worker-start --worktree new-child`; the
 default, `current`, is a side chat with no row) or, for work nobody waits on, an
-agent in its own workspace (`orca worktree create --name <name> --agent claude
---prompt <task>`). A workspace has one agent: more work for it goes to that
-agent as a message (`orca orchestration send`).
+agent in its own workspace (`orca worktree create --no-parent --name <name>
+--agent claude --prompt <task>`). A workspace has one agent: more work for it
+goes to that agent as a message (`orca orchestration send`).
