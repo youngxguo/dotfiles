@@ -363,6 +363,7 @@ class ClaudeInstallTest(unittest.TestCase):
             with (
                 mock.patch.object(install, "HOME", home),
                 mock.patch.object(install, "REPO_ROOT", repo),
+                mock.patch.object(install, "install_claude_external_skills"),
             ):
                 install.install_claude()
 

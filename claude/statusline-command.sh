@@ -86,7 +86,7 @@ match = re.fullmatch(r"c([0-9]+)", name)
 value = 2166136261
 for byte in name.encode():
     value = ((value ^ byte) * 16777619) & 0xffffffff
-print(8 if name == "codex" else (int(match.group(1)) - 1 if match else value) % 7 + 1)
+print((int(match.group(1)) - 1 if match else value) % 7 + 1)
 ')
 case $account_slot in
   1) account_color=34 ;;
