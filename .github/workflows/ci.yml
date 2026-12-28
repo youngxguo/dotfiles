@@ -26,13 +26,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: set up node
-        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with:
-          node-version-file: pi/extensions/package.json
-          cache: npm
-          cache-dependency-path: pi/extensions/package-lock.json
-
       - name: lint and test
         run: pipx run pre-commit run --all-files --show-diff-on-failure
 

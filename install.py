@@ -26,18 +26,14 @@ LINUX_APT_UPDATED = False
 VERIFY_MODE = False
 UPDATE_PLUGINS = False
 BTOP_VERSION = "v1.4.7"
-GH_EXTENSIONS = ("dlvhdr/gh-dash",)
-TERMINAL_BROWSER_INSTALL_URL = "https://terminal-browser.sh/install"
 JOBS = {
     "keep-checkouts-fresh": ("git/keep_checkouts_fresh.py", "keep-checkouts-fresh"),
 }
-PI_NPM_PACKAGE = "@earendil-works/pi-coding-agent"
 SKILLS_CLI = "skills@1.7.6"
 CLAUDE_EXTERNAL_SKILLS = {
     "mattpocock/skills": ("grilling", "grill-me", "wait-what", "writing-for-agents"),
     "janestreet/agent_skills": ("socratic-tutor",),
 }
-PI_MIN_NODE_VERSION = (22, 19, 0)
 BTOP_LINUX_RELEASES = {
     "aarch64": (
         "btop-aarch64-unknown-linux-musl.tar.gz",
@@ -399,10 +395,6 @@ def managed_links():
     links.append(
         ("btop", REPO_ROOT / "btop/btop.conf", HOME / ".config/btop/btop.conf")
     )
-    links.append(
-        ("gh", REPO_ROOT / "github/gh-dash.yml", HOME / ".config/gh-dash/config.yml")
-    )
-
     shared_skills = repo_skills("skills")
     for skill in shared_skills:
         links.append(("skills", skill, HOME / ".agents/skills" / skill.name))
@@ -431,16 +423,6 @@ def managed_links():
     )
     for job, (source, _) in JOBS.items():
         links.append(("jobs", REPO_ROOT / source, HOME / ".local/bin" / job))
-
-    pi_extensions_dir = REPO_ROOT / "pi/extensions"
-    if pi_extensions_dir.is_dir():
-        for extension in sorted(pi_extensions_dir.iterdir()):
-            is_extension_file = extension.is_file() and extension.suffix == ".ts"
-            is_extension_dir = extension.is_dir() and (extension / "index.ts").is_file()
-            if is_extension_file or is_extension_dir:
-                links.append(
-                    ("pi", extension, HOME / ".pi/agent/extensions" / extension.name)
-                )
 
     pets_dir = REPO_ROOT / "codex/pets"
     if pets_dir.is_dir():
@@ -566,40 +548,10 @@ def install_homebrew():
 
 def install_github_cli():
     print("installing github cli")
-    apply_links(links_for("gh"))
     if VERIFY_MODE:
-        print("verify mode: skipping github cli package/extension bootstrap")
+        print("verify mode: skipping github cli package bootstrap")
         return
-    if not install_homebrew_only_package("gh"):
-        print("skipping github cli extensions: gh is not installed")
-        return
-
-    try:
-        extension_output = subprocess.check_output(
-            ["gh", "extension", "list"], text=True, stderr=subprocess.DEVNULL
-        )
-    except subprocess.CalledProcessError:
-        print(
-            "skipping github cli extensions: gh is not authenticated "
-            "(run `gh auth login`, then re-run install.py)"
-        )
-        return
-
-    installed_extensions = {
-        columns[1]
-        for line in extension_output.splitlines()
-        if len(columns := line.split("\t")) >= 2
-    }
-    for extension in GH_EXTENSIONS:
-        if extension in installed_extensions:
-            print(f"github cli extension {extension} already installed")
-        else:
-            try:
-                run(["gh", "extension", "install", extension])
-            except subprocess.CalledProcessError:
-                print(
-                    f"warning: unable to install gh extension {extension}; continuing"
-                )
+    install_homebrew_only_package("gh")
 
 
 def install_zsh_stack():
@@ -660,24 +612,6 @@ def install_zsh_stack():
 def install_ghostty():
     print("applying ghostty config")
     apply_links(links_for("ghostty"))
-
-
-def install_terminal_browser():
-    print("installing terminal-browser")
-    if VERIFY_MODE:
-        print("verify mode: skipping terminal-browser bootstrap")
-    elif (
-        command_exists("terminal-browser")
-        or (HOME / ".local/bin/terminal-browser").is_file()
-    ):
-        print("terminal-browser already installed")
-    elif command_exists("brew"):
-        install_package("terminal-browser")
-    else:
-        try:
-            run(["bash", "-c", f"curl -fsSL {TERMINAL_BROWSER_INSTALL_URL} | bash"])
-        except subprocess.CalledProcessError:
-            print("warning: unable to install terminal-browser; continuing")
 
 
 CLAUDE_SETTINGS_KEYS = (
@@ -1018,79 +952,12 @@ def install_jobs():
             print(f"skipping {job} schedule: no scheduler for {sys.platform}")
 
 
-def node_version():
-    if not command_exists("node"):
-        return None
-    try:
-        raw = subprocess.check_output(["node", "--version"], text=True).strip()
-    except (subprocess.CalledProcessError, OSError):
-        return None
-    parts = raw.lstrip("v").split("-", 1)[0].split(".")[:3]
-    try:
-        return tuple(int(part) for part in parts)
-    except ValueError:
-        return None
-
-
-def npm_global_prefix():
-    try:
-        prefix = subprocess.check_output(["npm", "prefix", "-g"], text=True).strip()
-    except (subprocess.CalledProcessError, OSError):
-        return None
-    return Path(prefix) if prefix else None
-
-
-def pi_installed():
-    if command_exists("pi"):
-        return True
-    prefix = npm_global_prefix()
-    return prefix is not None and (prefix / "bin/pi").exists()
-
-
 def ensure_npm():
     if not command_exists("npm"):
         install_package("node")
         if not command_exists("npm") and sys.platform.startswith("linux"):
             install_package("npm")
     return command_exists("npm")
-
-
-def install_pi_cli():
-    if not ensure_npm():
-        print("skipping pi: npm is not available")
-        return
-
-    version = node_version()
-    wanted = ".".join(str(part) for part in PI_MIN_NODE_VERSION)
-    if version is None or version < PI_MIN_NODE_VERSION:
-        found = ".".join(str(part) for part in version) if version else "none"
-        print(f"skipping pi: node {wanted}+ is required (found {found})")
-        return
-
-    cmd = ["npm", "install", "-g", "--ignore-scripts", PI_NPM_PACKAGE]
-    prefix = npm_global_prefix()
-    if prefix is not None and not os.access(prefix, os.W_OK):
-        privileged = with_privilege(cmd)
-        if not privileged:
-            print("skipping pi: sudo is required to write to npm's global prefix")
-            return
-        cmd = privileged
-
-    try:
-        run(cmd)
-    except subprocess.CalledProcessError:
-        print("warning: unable to install pi; continuing")
-
-
-def merge_pi_settings():
-    source = REPO_ROOT / "pi/settings.json"
-    target = HOME / ".pi/agent/settings.json"
-    template = load_json_object(source, "pi settings")
-    if template is None:
-        return
-    if target.is_symlink() and target.resolve() != source.resolve():
-        raise RuntimeError(f"refusing to overwrite symlink: {target}")
-    reconcile_json_settings(target, template)
 
 
 def merge_orca_keybindings():
@@ -1291,37 +1158,6 @@ def merge_orca_settings():
         )
 
 
-def link_pi_claude_synced_skills():
-    synced = HOME / ".claude/skills/synced"
-    bundles = []
-    if synced.is_dir():
-        bundles = [
-            path
-            for path in synced.iterdir()
-            if path.is_dir() and any(path.glob("*/SKILL.md"))
-        ]
-    if not bundles:
-        print("skipping Pi Claude synced skills: no bundle is installed")
-        return
-    newest = max(bundles, key=lambda path: path.stat().st_mtime)
-    link_file(newest, HOME / ".pi/agent/claude-synced-skills")
-
-
-def install_pi():
-    print("installing pi")
-    if VERIFY_MODE:
-        print("verify mode: skipping pi bootstrap")
-    elif pi_installed():
-        print("pi already installed")
-    else:
-        install_pi_cli()
-
-    print("applying pi config")
-    merge_pi_settings()
-    apply_links(links_for("pi"))
-    link_pi_claude_synced_skills()
-
-
 def ensure_codex_local_config():
     target = HOME / ".codex/config.toml"
     template = REPO_ROOT / "codex/config.example.toml"
@@ -1446,12 +1282,10 @@ def run_install_flow():
     install_zsh_stack()
     install_ghostty()
     install_btop()
-    install_terminal_browser()
     install_claude()
     apply_links(links_for("skills"))
     install_jobs()
     install_codex()
-    install_pi()
     merge_orca_keybindings()
     merge_orca_settings()
     install_neovim()
