@@ -26,9 +26,3 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-      - id: test-pi
-        name: pi extension tests
-        entry: make test-pi
-        language: system
-        pass_filenames: false
-        files: ^pi/extensions/
