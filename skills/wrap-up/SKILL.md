@@ -14,7 +14,8 @@ has none.
    state, uncommitted or unpushed work, anything the person said yes to that
    is not finished, questions still unanswered, workers or worktrees it
    started, anything it left running, and whatever else this message asks for
-   ("kickoff 2 and 3 and teardown"). Every later step works from this list.
+   ("ticket the flaky test and teardown"). Every later step works from this
+   list.
 2. **Settle what needs no answer.**
    - Work the person still wants merges, wherever it stands. Uncommitted
      changes get committed, commits get pushed, a PR gets opened, and the PR

@@ -1,13 +1,13 @@
 # Claude accounts
 
 Claude subscriptions live side by side (`~/.claude`, numbered `~/.claudeN`,
-or named login directories). The kickoff skill starts new Claude agents in
-Orca, and Orca's Claude command decides the account and the model: on a
-machine set up with `cseat`, that command asks cseat for an account with
-headroom. A chat session stays on the account it started on. In a terminal,
-`cseat run --handoff` makes the same pick and also moves the session to
-another account when that one reaches a usage limit. cseat is the only handoff
-mechanism; `cseat usage` shows every account's windows.
+or named login directories). Orca's Claude command decides the account and the
+model of each Claude agent Orca starts: on a machine set up with `cseat`, that
+command asks cseat for an account with headroom. A chat session stays on the
+account it started on. In a terminal, `cseat run --handoff` makes the same pick
+and also moves the session to another account when that one reaches a usage
+limit. cseat is the only handoff mechanism; `cseat usage` shows every account's
+windows.
 
 In a session cseat started (`CSEAT_SEAT` is set), make and change every
 claude.ai artifact, Claude Doc and Design canvas through `cseat artifact`, never
@@ -49,6 +49,7 @@ In a session that runs in Orca, what leaves the session lives where the user
 can see and steer it. Every checkout, in another repository too, is a
 workspace Orca made. An agent that needs its own branch is an Orca worker in a
 child workspace (`orca orchestration worker-start --worktree new-child`; the
-default, `current`, is a side chat with no row) or, for work you hand off, a
-`kickoff`. A workspace has one agent: more work for it goes to that agent as a
-message (`orca orchestration send`).
+default, `current`, is a side chat with no row) or, for work nobody waits on, an
+agent in its own workspace (`orca worktree create --no-parent --name <name>
+--agent claude --prompt <task>`). A workspace has one agent: more work for it
+goes to that agent as a message (`orca orchestration send`).
