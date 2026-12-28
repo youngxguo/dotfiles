@@ -23,7 +23,6 @@
   ],
   "skills": [
     "~/.claude/skills/herdr",
-    "~/.claude/skills/kickoff",
     "~/.pi/agent/claude-synced-skills"
   ],
   "markdown": {
