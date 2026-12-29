@@ -30,17 +30,20 @@ on their schedule.
    the three states, the person's own words, a deadline 30 minutes out, and
    that it should start nothing new, put its questions in its reply to you
    and not in its own chat, and answer the person first if they type there.
-   It replies with three lists: landed, parked and waiting on the person.
+   It replies with three lists: landed, parked and waiting on the person,
+   where it says which asks the person has already seen in its chat.
 2. **At the deadline, park what's left.** You're done when the only
    workspaces left are the coordinators and the ones you can name a reason for,
    and every checkout left has a clean `git status` and its HEAD on the remote.
-   Check that yourself: a reply is a claim. An hourly review that would wake a
-   coordinator in the night gets daytime hours.
+   Check that yourself: a reply is a claim.
 3. **Leave one note**: what landed, what's parked and its next step, then what
    waits on the person, each ask standing alone. Leave out what can wait
-   unnoticed. Several decisions go on a page of buttons where the repository
-   has one. They can answer all of it in your chat: you run the merges they
-   type there, and pass each other answer to its coordinator in their words.
+   unnoticed. Reviews, QA and deploys move while the replies come in, so read
+   each PR's latest state just before you write. A fix for something a deploy
+   is putting live goes first. Several decisions go on a page of buttons where
+   the repository has one. One answer is enough, here or in the coordinator's
+   chat: you run the merges they type here, and pass each other answer to its
+   coordinator in their words.
 
 Nothing starts by itself in the morning. The person answers the note, and each
 coordinator goes on from the answers and its parked PRs.
