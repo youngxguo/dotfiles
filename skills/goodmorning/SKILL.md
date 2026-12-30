@@ -17,7 +17,9 @@ chat, so they don't type "keep going" in every coordinator's.
    - The night is over, and a close still running stops where it is.
    - Reviews, QA, merges and deploys moved while the shop was shut, so read
      where each parked piece stands now. Then start a worker on it, which goes
-     on from its last comment.
+     on from its last comment, and folds that comment as outdated once it has:
+     left open, it tells everyone who reads the PR later that the work is half
+     done.
    - A PR that `/goodnight` opened as a draft is marked ready once its work is
      done. One the person asked for as a draft, or put on hold, stays one.
    - Its questions for the person are asked in its own chat again.
